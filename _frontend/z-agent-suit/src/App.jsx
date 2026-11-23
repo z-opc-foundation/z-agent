@@ -50,6 +50,7 @@ function ProtectedShell() {
         <AppLayout
             menuItems={menuItems}
             appTitle="z-agent 智能体工作台"
+            appShort="z-agent"
             appVersion="0.1.0"
             appUser={user}
             appIcon={{ icon: <img src="/icon.png" alt="z-agent 智能体工作台" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }} />, color: '#06b6d4', label: 'z-agent 智能体工作台' }}
