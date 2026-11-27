@@ -111,11 +111,11 @@
                只引它 ⇒ 容器里永远没有 MemoryClient bean ⇒ AgentMemoryServiceImpl 的
                ObjectProvider<MemoryClient> 拿到 null ⇒ remote 模式**静默回退 local 表**，
                日志只有一行 warn，不报错、不失败 ⇒ 典型假绿。
-               z-memory-client-spring-boot-starter 才是那个「配了 z.cognition.memory.base-url
+               z-memory-spring-boot-starter 才是那个「配了 z.cognition.memory.base-url
                就给 bean」的装配层。 -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-memory-client-spring-boot-starter</artifactId>
+            <artifactId>z-memory-spring-boot-starter</artifactId>
             <version>1.1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
