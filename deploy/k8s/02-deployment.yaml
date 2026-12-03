@@ -97,6 +97,23 @@ spec:
                   name: z-agent-db
                   key: memory-token
                   optional: true
+            # ===== 关掉 starter 的 kb 持久化层 =====
+            # z-memory-spring-boot-starter 里有两块装配：
+            #   ① MemoryClientAutoConfiguration —— 配了 z.cognition.memory.base-url 就给 MemoryClient
+            #      bean（上面 remote 模式要的就是它，由 base-url 非空单独触发，与本开关无关）；
+            #   ② MemorySpacesAutoConfiguration —— kb 持久化块，开关 kb.resource.persistence.enabled
+            #      **默认 true**，且只判「有没有 DataSource」。
+            # 本实例有 z-agent-db 那个通用 DataSource（z-boot-datasource-starter）⇒ ②会被触发，
+            # 但本实例没有 kb 的多数据源（dataSourceKb / sqlSessionFactoryKb）⇒ 启动即崩：
+            #   Parameter 0 of method memorySpacesDataService ... required a bean named
+            #   'sqlSessionFactoryKb' that could not be found.
+            # 本实例的记忆真源是认知舱（remote），压根不用本地 kb 持久化 ⇒ 显式关掉 ②。
+            # ⚠ 走 env 而不是写进 application.properties：z-opc 主壳把 z-agent-center-starter
+            #   整包嵌进 fat jar，嵌套 jar 里的 application.properties 会跟主壳自己的同名配置
+            #   抢 classpath:/application.properties ⇒ 主壳的 kb 持久化会被误关。
+            #   env 是宿主级的，天然不外泄。
+            - name: KB_RESOURCE_PERSISTENCE_ENABLED
+              value: "false"
             # ===== 数据源：共享 RDS 的 oc 库（z-opc 系各仓共用同一个库）=====
             # 地址走 secret 引用（001_凭证管理规范：仓内不留云端地址字面量）；
             # 账号/库名/端口照线上现状明文（与线上一字不差）；口令一律走 secret 引用，仓里不出现明文口令。
