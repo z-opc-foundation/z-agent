@@ -33,6 +33,12 @@
             <artifactId>z-util-core</artifactId>
             <version>1.2.2</version>
         </dependency>
+        <!-- z-util-http-core：SSE 解析（SseParser） -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-util-http-core</artifactId>
+            <version>1.2.2</version>
+        </dependency>
 
         <!--
           z-agent-engine 设计原则: 纯引擎, 零持久化

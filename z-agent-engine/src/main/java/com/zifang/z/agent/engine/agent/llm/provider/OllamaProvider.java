@@ -1,5 +1,7 @@
 package com.zifang.z.agent.engine.agent.llm.provider;
 
+import com.zifang.util.http.sse.SseEvent;
+import com.zifang.util.http.sse.SseParser;
 import com.zifang.util.json.JsonCursor;
 import com.zifang.util.json.JsonUtil;
 import com.zifang.z.agent.engine.agent.llm.model.*;
@@ -141,7 +143,6 @@ public class OllamaProvider implements LlmProvider {
 
     private void streamSse(FluxSink<LlmClient.StreamDelta> sink, Response r) throws IOException {
         try (okio.BufferedSource source = r.body().source()) {
-            String line;
             String streamId = null;
             StringBuilder contentBuf = new StringBuilder();
             String finishReason = null;
@@ -149,61 +150,75 @@ public class OllamaProvider implements LlmProvider {
             Integer promptTokens = null;
             Integer completionTokens = null;
 
-            while ((line = source.readUtf8Line()) != null) {
+            // SSE 解析交给 z-util 的 SseParser：手写 startsWith("data: ") + substring(6)
+            // 会把 `data:{...}`（冒号后无空格）整帧丢掉、丢 event:/id:/retry: 与注释行、
+            // 也无法处理多行 data。流结束时 finish() 补发没有以空行收尾的残帧。
+            SseParser sse = new SseParser();
+            boolean streamDone = false;
+            boolean sourceDone = false;
+            while (!streamDone && !sourceDone) {
                 if (sink.isCancelled()) {
                     return;
                 }
-
-                if (!line.startsWith("data: ")) {
-                    continue;
+                String line = source.readUtf8Line();
+                List<SseEvent> batch;
+                if (line == null) {
+                    batch = sse.finish();
+                    sourceDone = true;
+                } else {
+                    batch = sse.feed(line + "\n");
                 }
+                for (SseEvent event : batch) {
+                    if (event.isDone()) {
+                        streamDone = true;
+                        break;
+                    }
+                    String jsonData = event.data();
+                    if (jsonData == null || jsonData.isEmpty()) {
+                        continue;
+                    }
+                    try {
+                        JsonCursor node = JsonCursor.of(JsonUtil.parse(jsonData));
+                        if (streamId == null) {
+                            streamId = "chatcmpl-" + System.currentTimeMillis();
+                        }
+                        JsonCursor messageNode = node.path("message");
+                        String content = messageNode.path("content").asText();
+                        if (!content.isEmpty()) {
+                            contentBuf.append(content);
+                            sink.next(LlmClient.StreamDelta.chunk(streamId, content));
+                        }
+                        JsonCursor tcs = messageNode.path("tool_calls");
+                        if (tcs.isArray() && tcs.size() > 0) {
+                            if (toolCalls == null) {
+                                toolCalls = new ArrayList<>();
+                            }
 
-                String jsonData = line.substring(6);
-                if ("[DONE]".equals(jsonData.trim())) {
-                    break;
-                }
-
-                try {
-                    JsonCursor node = JsonCursor.of(JsonUtil.parse(jsonData));
-                    if (streamId == null) {
-                        streamId = "chatcmpl-" + System.currentTimeMillis();
-                    }
-                    JsonCursor messageNode = node.path("message");
-                    String content = messageNode.path("content").asText();
-                    if (!content.isEmpty()) {
-                        contentBuf.append(content);
-                        sink.next(LlmClient.StreamDelta.chunk(streamId, content));
-                    }
-                    JsonCursor tcs = messageNode.path("tool_calls");
-                    if (tcs.isArray() && tcs.size() > 0) {
-                        if (toolCalls == null) {
-                            toolCalls = new ArrayList<>();
+                            for (JsonCursor t : tcs.elements()) {
+                                String tcid = JsonCursorSupport.textOrNull(t.path("id"));
+                                JsonCursor fn = t.path("function");
+                                String tname = JsonCursorSupport.textOrNull(fn.path("name"));
+                                JsonCursor argsNode = fn.path("arguments");
+                                String targs = JsonCursorSupport.isTextual(argsNode) ? argsNode.asText()
+                                        : (argsNode.isMissing() || argsNode.isNull() ? "{}"
+                                        : JsonUtil.toJsonExcludingNulls(argsNode.value()));
+                                toolCalls.add(new ToolCall(tcid, tname, targs));
+                            }
                         }
-
-                        for (JsonCursor t : tcs.elements()) {
-                            String tcid = JsonCursorSupport.textOrNull(t.path("id"));
-                            JsonCursor fn = t.path("function");
-                            String tname = JsonCursorSupport.textOrNull(fn.path("name"));
-                            JsonCursor argsNode = fn.path("arguments");
-                            String targs = JsonCursorSupport.isTextual(argsNode) ? argsNode.asText()
-                                    : (argsNode.isMissing() || argsNode.isNull() ? "{}"
-                                    : JsonUtil.toJsonExcludingNulls(argsNode.value()));
-                            toolCalls.add(new ToolCall(tcid, tname, targs));
+                        if (node.path("done").asBoolean(false)) {
+                            finishReason = "stop";
+                            JsonCursor statsNode = node.path("prompt_eval_count");
+                            if (!statsNode.isMissing()) {
+                                promptTokens = statsNode.asInt(0);
+                            }
+                            JsonCursor evalCountNode = node.path("eval_count");
+                            if (!evalCountNode.isMissing()) {
+                                completionTokens = evalCountNode.asInt(0);
+                            }
                         }
+                    } catch (Exception e) {
+                        log.debug("Skip ollama stream chunk: {}", e.getMessage());
                     }
-                    if (node.path("done").asBoolean(false)) {
-                        finishReason = "stop";
-                        JsonCursor statsNode = node.path("prompt_eval_count");
-                        if (!statsNode.isMissing()) {
-                            promptTokens = statsNode.asInt(0);
-                        }
-                        JsonCursor evalCountNode = node.path("eval_count");
-                        if (!evalCountNode.isMissing()) {
-                            completionTokens = evalCountNode.asInt(0);
-                        }
-                    }
-                } catch (Exception e) {
-                    log.debug("Skip ollama stream chunk: {}", e.getMessage());
                 }
             }
             sink.next(LlmClient.StreamDelta.terminal(

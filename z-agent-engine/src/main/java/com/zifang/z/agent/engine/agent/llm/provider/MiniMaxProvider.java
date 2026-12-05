@@ -1,5 +1,7 @@
 package com.zifang.z.agent.engine.agent.llm.provider;
 
+import com.zifang.util.http.sse.SseEvent;
+import com.zifang.util.http.sse.SseParser;
 import com.zifang.util.json.JsonCursor;
 import com.zifang.util.json.JsonUtil;
 import com.zifang.z.agent.engine.agent.llm.model.ChatCompletionsRequest;
@@ -134,7 +136,6 @@ public class MiniMaxProvider implements LlmProvider {
                             return;
                         }
                         try (BufferedSource source = r.body().source()) {
-                            String line;
                             String streamId = null;
                             StringBuilder contentBuf = new StringBuilder();
                             String finishReason = null;
@@ -142,64 +143,78 @@ public class MiniMaxProvider implements LlmProvider {
                             Integer promptTokens = null;
                             Integer completionTokens = null;
 
-                            while ((line = source.readUtf8Line()) != null) {
+                            // SSE 解析交给 z-util 的 SseParser：手写 startsWith("data: ") + substring(6)
+                            // 会把 `data:{...}`（冒号后无空格）整帧丢掉、丢 event:/id:/retry: 与注释行、
+                            // 也无法处理多行 data。流结束时 finish() 补发没有以空行收尾的残帧。
+                            SseParser sse = new SseParser();
+                            boolean streamDone = false;
+                            boolean sourceDone = false;
+                            while (!streamDone && !sourceDone) {
                                 if (sink.isCancelled()) {
                                     return;
                                 }
-
-                                if (!line.startsWith("data: ")) {
-                                    continue;
+                                String line = source.readUtf8Line();
+                                List<SseEvent> batch;
+                                if (line == null) {
+                                    batch = sse.finish();
+                                    sourceDone = true;
+                                } else {
+                                    batch = sse.feed(line + "\n");
                                 }
-
-                                String jsonData = line.substring(6).trim();
-                                if ("[DONE]".equals(jsonData)) {
-                                    break;
-                                }
-
-                                try {
-                                    JsonCursor node = JsonCursor.of(JsonUtil.parse(jsonData));
-                                    if (streamId == null) {
-                                        String id = JsonCursorSupport.textOrNull(node.path("id"));
-                                        if (id != null && !id.isEmpty()) {
-                                            streamId = id;
-                                        }
+                                for (SseEvent event : batch) {
+                                    if (event.isDone()) {
+                                        streamDone = true;
+                                        break;
                                     }
-                                    JsonCursor choices = node.path("choices");
-                                    if (choices.isArray() && choices.size() > 0) {
-                                        JsonCursor choice0 = choices.at(0);
-                                        JsonCursor delta = choice0.path("delta");
-                                        String chunk = JsonCursorSupport.textOrNull(delta.path("content"));
-                                        if (chunk != null && !chunk.isEmpty()) {
-                                            contentBuf.append(chunk);
-                                        }
-                                        String reason = JsonCursorSupport.textOrNull(choice0.path("finish_reason"));
-                                        if (reason != null && !reason.isEmpty() && !"null".equals(reason)) {
-                                            finishReason = reason;
-                                        }
-                                        JsonCursor tcs = delta.path("tool_calls");
-                                        if (tcs.isArray() && tcs.size() > 0) {
-                                            if (toolCalls == null) {
-                                                toolCalls = new ArrayList<>();
-                                            }
-
-                                            for (JsonCursor t : tcs.elements()) {
-                                                String tcid = JsonCursorSupport.textOrNull(t.path("id"));
-                                                JsonCursor fn = t.path("function");
-                                                String tname = JsonCursorSupport.textOrNull(fn.path("name"));
-                                                String targs = JsonCursorSupport.textOrNull(fn.path("arguments"));
-                                                toolCalls.add(new ToolCall(tcid, tname, targs == null ? "{}" : targs));
+                                    String jsonData = event.data();
+                                    if (jsonData == null || jsonData.isEmpty()) {
+                                        continue;
+                                    }
+                                    try {
+                                        JsonCursor node = JsonCursor.of(JsonUtil.parse(jsonData));
+                                        if (streamId == null) {
+                                            String id = JsonCursorSupport.textOrNull(node.path("id"));
+                                            if (id != null && !id.isEmpty()) {
+                                                streamId = id;
                                             }
                                         }
-                                    }
-                                    JsonCursor usageNode = node.path("usage");
-                                    if (!usageNode.isMissing() && usageNode.size() > 0) {
-                                        if (promptTokens == null) {
-                                            promptTokens = usageNode.path("prompt_tokens").asInt(0);
+                                        JsonCursor choices = node.path("choices");
+                                        if (choices.isArray() && choices.size() > 0) {
+                                            JsonCursor choice0 = choices.at(0);
+                                            JsonCursor delta = choice0.path("delta");
+                                            String chunk = JsonCursorSupport.textOrNull(delta.path("content"));
+                                            if (chunk != null && !chunk.isEmpty()) {
+                                                contentBuf.append(chunk);
+                                            }
+                                            String reason = JsonCursorSupport.textOrNull(choice0.path("finish_reason"));
+                                            if (reason != null && !reason.isEmpty() && !"null".equals(reason)) {
+                                                finishReason = reason;
+                                            }
+                                            JsonCursor tcs = delta.path("tool_calls");
+                                            if (tcs.isArray() && tcs.size() > 0) {
+                                                if (toolCalls == null) {
+                                                    toolCalls = new ArrayList<>();
+                                                }
+
+                                                for (JsonCursor t : tcs.elements()) {
+                                                    String tcid = JsonCursorSupport.textOrNull(t.path("id"));
+                                                    JsonCursor fn = t.path("function");
+                                                    String tname = JsonCursorSupport.textOrNull(fn.path("name"));
+                                                    String targs = JsonCursorSupport.textOrNull(fn.path("arguments"));
+                                                    toolCalls.add(new ToolCall(tcid, tname, targs == null ? "{}" : targs));
+                                                }
+                                            }
                                         }
-                                        completionTokens = usageNode.path("completion_tokens").asInt(0);
+                                        JsonCursor usageNode = node.path("usage");
+                                        if (!usageNode.isMissing() && usageNode.size() > 0) {
+                                            if (promptTokens == null) {
+                                                promptTokens = usageNode.path("prompt_tokens").asInt(0);
+                                            }
+                                            completionTokens = usageNode.path("completion_tokens").asInt(0);
+                                        }
+                                    } catch (Exception ex) {
+                                        log.debug("Skip stream chunk: {}", ex.getMessage());
                                     }
-                                } catch (Exception ex) {
-                                    log.debug("Skip stream chunk: {}", ex.getMessage());
                                 }
                             }
                             // Emit accumulated content as a final chunk if any
