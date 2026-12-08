@@ -21,7 +21,9 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 /**
  * OpenAI-compatible LLM stream provider — 真发 SSE 流式请求到 minimaxi.com / hermes 等 OpenAI 兼容网关。
@@ -74,6 +76,12 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
     private final String model;
     private final OkHttpClient httpClient;
     private final int awaitSeconds;
+    /** 采样温度（工具环场景常用较低温度） */
+    private volatile double temperature = 0.7;
+    /** 取消标记：流式过程中命中即中断本轮（用户点停止） */
+    private volatile BooleanSupplier cancelCheck;
+    /** 当前 SSE 连接（供 {@link #stop()} 主动断开） */
+    private volatile EventSource currentEventSource;
 
     public OpenAiCompletionsStreamProvider(String baseUrl, String apiKey, String model) {
         this(baseUrl, apiKey, model, DEFAULT_READ_TIMEOUT_SECONDS, DEFAULT_AWAIT_SECONDS);
@@ -85,10 +93,20 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
      */
     public OpenAiCompletionsStreamProvider(String baseUrl, String apiKey, String model,
                                            int readTimeoutSeconds, int awaitSeconds) {
+        this(baseUrl, apiKey, model, readTimeoutSeconds, awaitSeconds, null);
+    }
+
+    /**
+     * @param cancelCheck 流式过程中的取消标记（命中即中断本轮并回调 {@code onCancelled}）；可为 null
+     */
+    public OpenAiCompletionsStreamProvider(String baseUrl, String apiKey, String model,
+                                           int readTimeoutSeconds, int awaitSeconds,
+                                           BooleanSupplier cancelCheck) {
         this.baseUrl = baseUrl;
         this.apiKey = apiKey;
         this.model = model;
         this.awaitSeconds = awaitSeconds > 0 ? awaitSeconds : DEFAULT_AWAIT_SECONDS;
+        this.cancelCheck = cancelCheck;
         int readTimeout = readTimeoutSeconds > 0 ? readTimeoutSeconds : DEFAULT_READ_TIMEOUT_SECONDS;
         this.httpClient = new OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
@@ -175,8 +193,12 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
         runSse(buildChatRequestBody(messages, tools), callbacks, state);
     }
 
-    private void runSse(String body, StreamCallbacks callbacks, StreamState state) {
-        String url = buildChatCompletionsUrl();
+    private boolean cancelled() {
+        BooleanSupplier check = cancelCheck;
+        return check != null && check.getAsBoolean();
+    }
+
+    private void runSse(String body, StreamCallbacks callbacks, StreamState state) {        String url = buildChatCompletionsUrl();
         Request request = new Request.Builder()
                 .url(url)
                 .header("Authorization", "Bearer " + apiKey)
@@ -187,8 +209,9 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
 
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failureRef = new AtomicReference<>();
+        AtomicBoolean cancelledRef = new AtomicBoolean(false);
 
-        EventSources.createFactory(httpClient).newEventSource(request,
+        currentEventSource = EventSources.createFactory(httpClient).newEventSource(request,
                 new EventSourceListener() {
                     @Override
                     public void onOpen(EventSource eventSource, Response response) {
@@ -219,6 +242,16 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
                         if ("[DONE]".equals(data.trim())) {
                             return;
                         }
+                        // 取消标记：用户点停止 ⇒ 中断本轮（不当成错误）
+                        if (cancelled()) {
+                            cancelledRef.set(true);
+                            if (callbacks != null) {
+                                callbacks.onCancelled();
+                            }
+                            eventSource.cancel();
+                            done.countDown();
+                            return;
+                        }
                         handleChunk(data, callbacks, state);
                     }
 
@@ -247,6 +280,15 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
 
                     @Override
                     public void onFailure(EventSource eventSource, Throwable t, Response response) {
+                        // 取消导致的断开（IOException: canceled）不是失败
+                        if (cancelledRef.get() || cancelled()) {
+                            cancelledRef.set(true);
+                            if (callbacks != null) {
+                                callbacks.onCancelled();
+                            }
+                            done.countDown();
+                            return;
+                        }
                         String msg = t != null ? t.toString()
                                 : (response != null ? "HTTP " + response.code() + " body="
                                 + safeBodySnippet(response) : "unknown error");
@@ -274,6 +316,8 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
             if (callbacks != null) {
                 callbacks.onError(ie);
             }
+        } finally {
+            currentEventSource = null;
         }
     }
 
@@ -446,7 +490,25 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
 
     @Override
     public void stop() {
-        // 当前实现未持久化 EventSource 引用；调用方一般通过 Thread.interrupt 取消。
+        // 主动断开当前 SSE 连接（取消标记命中时也会走这条路径）
+        EventSource source = currentEventSource;
+        if (source != null) {
+            source.cancel();
+        }
+    }
+
+    /**
+     * 采样温度（工具环场景常用较低温度；默认 0.7）。
+     */
+    public void setTemperature(double temperature) {
+        this.temperature = temperature;
+    }
+
+    /**
+     * 取消标记（流式过程中命中即中断本轮）。
+     */
+    public void setCancelCheck(BooleanSupplier cancelCheck) {
+        this.cancelCheck = cancelCheck;
     }
 
     public String getBaseUrl() {
@@ -472,7 +534,7 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
         JsonObject root = new JsonObject();
         root.put("model", model);
         root.put("stream", true);
-        root.put("temperature", 0.7);
+        root.put("temperature", temperature);
 
         JsonArray messages = new JsonArray();
         root.put("messages", messages);
@@ -499,7 +561,7 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
         JsonObject root = new JsonObject();
         root.put("model", model);
         root.put("stream", true);
-        root.put("temperature", 0.7);
+        root.put("temperature", temperature);
 
         JsonObject streamOptions = new JsonObject();
         streamOptions.put("include_usage", true);

@@ -153,6 +153,25 @@ class ToolLoopTest {
     }
 
     @Test
+    @DisplayName("流中取消（provider 回调 onCancelled）⇒ STOPPED_TEXT，不是错误文案")
+    void providerCancellationEndsLoop() {
+        ScriptedProvider provider = new ScriptedProvider();
+        provider.enqueueCancelled();
+
+        AtomicInteger stopped = new AtomicInteger();
+        String reply = new ToolLoop(provider, List.of(echoTool(new AtomicInteger())))
+                .run(List.of(Message.user("hi")), new ToolLoop.Listener() {
+                    @Override
+                    public void onStopped() {
+                        stopped.incrementAndGet();
+                    }
+                });
+
+        assertEquals(ToolLoop.STOPPED_TEXT, reply);
+        assertEquals(1, stopped.get());
+    }
+
+    @Test
     @DisplayName("工具定义随轮次带给模型（模型才知道能调什么）")
     void toolDefinitionsArePassedToModel() {
         ScriptedProvider provider = new ScriptedProvider();
@@ -183,6 +202,13 @@ class ToolLoopTest {
             turns.add(text);
         }
 
+        /** 取消标记：provider 回调 onCancelled */
+        void enqueueCancelled() {
+            turns.add(CANCELLED);
+        }
+
+        private static final Object CANCELLED = new Object();
+
         @Override
         public void stream(String prompt, String systemPrompt, StreamCallbacks callbacks) {
             callbacks.onComplete("");
@@ -197,7 +223,10 @@ class ToolLoopTest {
                 return;
             }
             Object turn = turns.remove(0);
-            if (turn instanceof ToolCallData) {
+            if (turn == CANCELLED) {
+                callbacks.onCancelled();
+                callbacks.onComplete("");
+            } else if (turn instanceof ToolCallData) {
                 callbacks.onToolCalls(List.of((ToolCallData) turn));
                 callbacks.onComplete("");
             } else {

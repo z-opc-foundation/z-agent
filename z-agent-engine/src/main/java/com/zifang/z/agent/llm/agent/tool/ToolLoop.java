@@ -132,6 +132,11 @@ public class ToolLoop {
             } catch (Exception e) {
                 turn = Turn.failed(e.toString());
             }
+            if (turn.cancelled) {
+                // 用户中途停止：不当失败，回「已停止生成」
+                l.onStopped();
+                return STOPPED_TEXT;
+            }
             inputTokens += turn.inputTokens;
             outputTokens += turn.outputTokens;
             if (turn.error != null && turn.toolCalls.isEmpty()) {
@@ -233,6 +238,11 @@ public class ToolLoop {
             }
 
             @Override
+            public void onCancelled() {
+                turn.cancelled = true;
+            }
+
+            @Override
             public void onError(Throwable error) {
                 turn.error = error == null ? "未知错误" : error.toString();
             }
@@ -312,6 +322,7 @@ public class ToolLoop {
         private String error;
         private long inputTokens;
         private long outputTokens;
+        private boolean cancelled;
 
         static Turn failed(String error) {
             Turn turn = new Turn();

@@ -138,6 +138,14 @@ public interface LlmStreamProvider {
         default void onUsage(long inputTokens, long outputTokens) {
             // 默认忽略
         }
+
+        /**
+         * 本轮被取消（用户点停止 / 上游取消标记命中）—— 与 {@link #onError} 区分开：
+         * 取消不是失败，消费方通常要回「已停止生成」而不是错误文案。
+         */
+        default void onCancelled() {
+            // 默认忽略
+        }
     }
 
     /**
