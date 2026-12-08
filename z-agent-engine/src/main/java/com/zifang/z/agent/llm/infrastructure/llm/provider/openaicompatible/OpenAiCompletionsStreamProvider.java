@@ -2,8 +2,6 @@ package com.zifang.z.agent.llm.infrastructure.llm.provider.openaicompatible;
 
 import com.zifang.util.json.JsonCursor;
 import com.zifang.util.json.JsonUtil;
-import com.zifang.util.json.model.JsonArray;
-import com.zifang.util.json.model.JsonObject;
 import com.zifang.z.agent.llm.infrastructure.events.Message;
 import com.zifang.z.agent.llm.infrastructure.events.ToolCallData;
 import com.zifang.z.agent.llm.infrastructure.llm.provider.define.LlmStreamProvider;
@@ -16,6 +14,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -531,25 +530,19 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
     }
 
     private String buildRequestBody(String prompt, String systemPrompt) {
-        JsonObject root = new JsonObject();
+        Map<String, Object> root = new LinkedHashMap<>();
         root.put("model", model);
         root.put("stream", true);
         root.put("temperature", temperature);
 
-        JsonArray messages = new JsonArray();
+        List<Object> messages = new ArrayList<>();
         root.put("messages", messages);
         if (systemPrompt != null && !systemPrompt.isEmpty()) {
-            JsonObject sys = new JsonObject();
-            sys.put("role", "system");
-            sys.put("content", systemPrompt);
-            messages.add(sys);
+            messages.add(messageMap("system", systemPrompt, null, null));
         }
-        JsonObject user = new JsonObject();
-        user.put("role", "user");
-        user.put("content", prompt == null ? "" : prompt);
-        messages.add(user);
+        messages.add(messageMap("user", prompt == null ? "" : prompt, null, null));
 
-        return root.toString();
+        return JsonUtil.toJson(root);
     }
 
     /**
@@ -558,114 +551,84 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
      * <p>package-private：单测直接断言请求体形态（不依赖网络）。
      */
     String buildChatRequestBody(List<Message> messages, List<ToolDefinition> tools) {
-        JsonObject root = new JsonObject();
+        Map<String, Object> root = new LinkedHashMap<>();
         root.put("model", model);
         root.put("stream", true);
         root.put("temperature", temperature);
 
-        JsonObject streamOptions = new JsonObject();
+        Map<String, Object> streamOptions = new LinkedHashMap<>();
         streamOptions.put("include_usage", true);
         root.put("stream_options", streamOptions);
 
-        JsonArray messageArray = new JsonArray();
+        List<Object> messageArray = new ArrayList<>();
         root.put("messages", messageArray);
         if (messages != null) {
             for (Message m : messages) {
                 if (m != null) {
-                    messageArray.add(messageToJson(m));
+                    messageArray.add(messageToMap(m));
                 }
             }
         }
 
         if (tools != null && !tools.isEmpty()) {
-            JsonArray toolArray = new JsonArray();
+            List<Object> toolArray = new ArrayList<>();
             root.put("tools", toolArray);
             for (ToolDefinition def : tools) {
                 if (def != null) {
-                    toolArray.add(toolToJson(def));
+                    toolArray.add(toolToMap(def));
                 }
             }
         }
 
-        return root.toString();
+        return JsonUtil.toJson(root);
     }
 
-    private static JsonObject messageToJson(Message m) {
-        JsonObject obj = new JsonObject();
-        obj.put("role", m.getRole() == null ? "user" : m.getRole());
-        obj.put("content", m.getContent() == null ? "" : m.getContent());
+    /**
+     * 一条消息的 wire 形态。
+     *
+     * <p>⚠ 请求体用 {@link JsonUtil#toJson(Object)}（Map 走紧凑单行）而不是 {@code JsonObject}：
+     * {@code JsonObject.put(key, 裸Map)} 会退化成 Java 的 {@code Map.toString()}
+     * ⇒ 产出 {@code {type=function, …}} 这种非法 JSON。
+     */
+    private static Map<String, Object> messageToMap(Message m) {
+        return messageMap(m.getRole(), m.getContent(), m.getToolCalls(), m.getToolCallId());
+    }
 
-        List<ToolCallData> calls = m.getToolCalls();
+    private static Map<String, Object> messageMap(String role, String content,
+                                                   List<ToolCallData> calls, String toolCallId) {
+        Map<String, Object> obj = new LinkedHashMap<>();
+        obj.put("role", role);
+        obj.put("content", content == null ? "" : content);
         if (calls != null && !calls.isEmpty()) {
-            JsonArray callArray = new JsonArray();
+            List<Object> callArray = new ArrayList<>();
             for (ToolCallData call : calls) {
-                if (call == null) {
-                    continue;
-                }
-                JsonObject fn = new JsonObject();
+                Map<String, Object> fn = new LinkedHashMap<>();
                 fn.put("name", call.getName());
                 fn.put("arguments",
                         call.getArguments() == null || call.getArguments().isBlank() ? "{}" : call.getArguments());
-                JsonObject callObj = new JsonObject();
+                Map<String, Object> callObj = new LinkedHashMap<>();
                 callObj.put("id", call.getId());
                 callObj.put("type", "function");
                 callObj.put("function", fn);
                 callArray.add(callObj);
             }
-            if (!callArray.isEmpty()) {
-                obj.put("tool_calls", callArray);
-            }
+            obj.put("tool_calls", callArray);
         }
-
-        String toolCallId = m.getToolCallId();
         if (toolCallId != null && !toolCallId.isEmpty()) {
             obj.put("tool_call_id", toolCallId);
         }
         return obj;
     }
 
-    private static JsonObject toolToJson(ToolDefinition def) {
-        JsonObject fn = new JsonObject();
+    private static Map<String, Object> toolToMap(ToolDefinition def) {
+        Map<String, Object> fn = new LinkedHashMap<>();
         fn.put("name", def.getName());
         fn.put("description", def.getDescription());
-        fn.put("parameters", mapToJson(def.getParameters()));
+        fn.put("parameters", def.getParameters());
 
-        JsonObject spec = new JsonObject();
+        Map<String, Object> spec = new LinkedHashMap<>();
         spec.put("type", "function");
         spec.put("function", fn);
         return spec;
-    }
-
-    /**
-     * Map/List → z-util 的 JsonObject/JsonArray。
-     *
-     * <p>⚠ {@code JsonObject.put(key, Object)} 对<b>裸 Map</b> 会退化成 Java 的
-     * {@code Map.toString()}（产出 {@code {type=function, …}} 这种非法 JSON）⇒ 必须逐层转换。
-     */
-    private static Object mapToJson(Map<String, Object> map) {
-        JsonObject obj = new JsonObject();
-        if (map == null) {
-            return obj;
-        }
-        for (Map.Entry<String, Object> entry : map.entrySet()) {
-            obj.put(entry.getKey(), toJsonValue(entry.getValue()));
-        }
-        return obj;
-    }
-
-    private static Object toJsonValue(Object value) {
-        if (value instanceof Map) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> nested = (Map<String, Object>) value;
-            return mapToJson(nested);
-        }
-        if (value instanceof List) {
-            JsonArray array = new JsonArray();
-            for (Object item : (List<?>) value) {
-                array.add(toJsonValue(item));
-            }
-            return array;
-        }
-        return value;
     }
 }
