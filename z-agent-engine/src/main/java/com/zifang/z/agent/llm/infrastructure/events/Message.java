@@ -14,6 +14,10 @@ public class Message extends AgentMessage {
         super(role, content);
     }
 
+    private Message(String role, String content, String toolCallId) {
+        super(role, content, null, toolCallId);
+    }
+
     public static Message user(String content) {
         return new Message("user", content != null ? content : "");
     }
@@ -26,8 +30,21 @@ public class Message extends AgentMessage {
         return new Message("assistant", content != null ? content : "");
     }
 
+    /**
+     * 工具结果消息（role=tool）—— <b>必须带 tool_call_id</b>，
+     * 否则模型无法把结果对上它自己那次调用（OpenAI 协议硬要求）。
+     */
     public static Message tool(String content, String toolCallId) {
-        return new Message("tool", content != null ? content : "");
+        return new Message("tool", content != null ? content : "", toolCallId);
+    }
+
+    /**
+     * 携带工具调用的 assistant 消息（本轮模型要调工具时的那条）。
+     */
+    public static Message assistantWithToolCalls(String content, List<ToolCallData> toolCalls) {
+        Message message = new Message("assistant", content != null ? content : "");
+        message.setToolCalls(toolCalls);
+        return message;
     }
 
     /**
