@@ -2,13 +2,11 @@ package com.zifang.z.agent.llm.agent.runtime;
 
 import com.zifang.z.agent.llm.agent.observability.TurnResult;
 import com.zifang.z.agent.kernel.tool.BaseTool;
-import com.zifang.z.agent.llm.agent.tool.ToolLoop;
 import com.zifang.z.agent.llm.agent.turn.TurnRun;
 import com.zifang.z.agent.llm.builtins.extensions.session.InMemorySessionStateStore;
 import com.zifang.z.agent.llm.builtins.extensions.session.SessionStateStore;
 import com.zifang.z.agent.llm.infrastructure.events.AgentMessage;
 import com.zifang.z.agent.llm.infrastructure.events.Message;
-import com.zifang.z.agent.llm.infrastructure.events.ToolCallData;
 import com.zifang.z.agent.llm.infrastructure.llm.context.LlmStreamRequest;
 import com.zifang.z.agent.llm.infrastructure.llm.engine.LlmReactEngine;
 
@@ -39,8 +37,6 @@ public class ReactAgent {
     private ActiveRun currentActiveRun;
     private volatile boolean cancelled = false;
     private volatile TurnResult lastTurnResult;
-    /** 工具环步数预算（超过强制收尾） */
-    private volatile int maxToolSteps = ToolLoop.DEFAULT_MAX_STEPS;
 
     public ReactAgent(String name, String systemPrompt, String id, String sessionId,
                       String llmCode, LlmStreamRequest.StreamOptions defaultStreamOptions,
@@ -118,26 +114,12 @@ public class ReactAgent {
         this.cancelled = true;
     }
 
-    public boolean isCancelled() {
-        return cancelled;
-    }
-
-    /**
-     * 工具环步数预算（超过强制收尾，防失控烧 token）。
-     */
-    public void setMaxToolSteps(int maxToolSteps) {
-        this.maxToolSteps = maxToolSteps > 0 ? maxToolSteps : ToolLoop.DEFAULT_MAX_STEPS;
-    }
-
     public void applySystemPrompt(String systemPrompt) {
         this.systemPrompt = systemPrompt;
     }
 
     public String chat(Message userMessage) {
         List<Message> messages = buildMessages(userMessage);
-        if (toolLoopCapable()) {
-            return runToolLoop(messages, null);
-        }
         LlmStreamRequest request = new LlmStreamRequest(llmCode, defaultStreamOptions);
         return llmEngine.chat(messages, request);
     }
@@ -161,12 +143,6 @@ public class ReactAgent {
     public AgentStream stream(Message userMessage) {
         return new AgentStream(stream -> {
             List<Message> messages = buildMessages(userMessage);
-            // 有工具 ⇒ 走工具环（模型回 tool_calls → 执行 → 回灌 → 再问），否则走纯对话通道。
-            if (toolLoopCapable()) {
-                String result = runToolLoop(messages, stream);
-                stream.fireTurnFinish(result, new TurnResult(result, null));
-                return;
-            }
             LlmStreamRequest request = new LlmStreamRequest(llmCode, defaultStreamOptions);
             // 关键修复：把 LLM token / completion / error 真实转发到 AgentStream 注册的回调。
             // 之前是空实现，导致 SSE 232 字符被 LlmReactEngine 内部 acc 累加但从来不到业务层。
@@ -299,49 +275,6 @@ public class ReactAgent {
     }
 
     // ---- Inner classes ----
-
-    /**
-     * 是否具备工具环条件：有工具 + 引擎装了真实 provider。
-     */
-    private boolean toolLoopCapable() {
-        return !tools.isEmpty() && llmEngine != null && llmEngine.getProvider() != null;
-    }
-
-    /**
-     * 跑一轮工具环（引擎侧 {@link ToolLoop}）：工具事件透传到 AgentStream。
-     */
-    private String runToolLoop(List<Message> messages, AgentStream stream) {
-        ToolLoop loop = new ToolLoop(llmEngine.getProvider(), tools, maxToolSteps, this::isCancelled);
-        return loop.run(messages, new ToolLoop.Listener() {
-            @Override
-            public void onText(String delta) {
-                if (stream != null) {
-                    stream.fireText(delta);
-                }
-            }
-
-            @Override
-            public void onThought(String thought) {
-                if (stream != null) {
-                    stream.fireThought(thought);
-                }
-            }
-
-            @Override
-            public void onToolCall(String id, String name, String inputJson) {
-                if (stream != null) {
-                    stream.fireToolCalls(List.of(new ToolCallData(id, name, inputJson)));
-                }
-            }
-
-            @Override
-            public void onToolResult(String id, String name, String content, boolean failed) {
-                if (stream != null) {
-                    stream.fireToolResult(id, name, content, failed);
-                }
-            }
-        });
-    }
 
     public static class ActiveRun {
         private final TurnRun turnRun;

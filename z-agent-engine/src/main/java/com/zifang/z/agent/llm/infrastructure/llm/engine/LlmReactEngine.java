@@ -35,11 +35,51 @@ public class LlmReactEngine {
     }
 
     private static String extractSystemPrompt(List<Message> messages) {
-        return LlmStreamProvider.extractSystemPrompt(messages);
+        if (messages == null) {
+            return "";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (Message m : messages) {
+            if (m == null) {
+                continue;
+            }
+            String role = m.getRole();
+            if ("system".equalsIgnoreCase(role) && m.getContent() != null) {
+                if (sb.length() > 0) {
+                    sb.append("\n\n");
+                }
+
+                sb.append(m.getContent());
+            }
+        }
+        return sb.toString();
     }
 
     private static String concatUserTurns(List<Message> messages) {
-        return LlmStreamProvider.flattenPrompt(messages);
+        if (messages == null || messages.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Message m : messages) {
+            if (m == null) {
+                continue;
+            }
+            String role = m.getRole();
+            if ("system".equalsIgnoreCase(role)) {
+                continue;
+            }
+
+            if (m.getContent() != null && !m.getContent().isEmpty()) {
+                if (sb.length() > 0) {
+                    sb.append("\n\n");
+                }
+
+                sb.append("[").append(role == null ? "user" : role).append("]\n")
+                        .append(m.getContent());
+            }
+        }
+        return sb.toString();
     }
 
     public String getDefaultLlmCode() {

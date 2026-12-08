@@ -110,6 +110,13 @@
             <version>${z-agent-kernel.version}</version>
         </dependency>
 
+        <!-- 思考/正文分流的 ThinkingTagSplitter 单源在 kernel-llm，provider 复用不再自带拷贝 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-agent-kernel-llm</artifactId>
+            <version>${z-agent-kernel.version}</version>
+        </dependency>
+
         <!-- LangChain4j核心 -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
