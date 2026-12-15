@@ -1,7 +1,8 @@
 package com.zifang.z.agent.center.core.agent.tool;
 
 import com.zifang.util.json.JsonUtil;
-import com.zifang.z.agent.engine.agent.llm.tool.core.NanoBotTool;
+import com.zifang.z.agent.kernel.tool.Tool;
+import com.zifang.z.agent.kernel.tool.ToolResult;
 import com.zifang.z.mcp.api.dto.CallToolResult;
 import com.zifang.z.mcp.api.dto.ContentBlock;
 import com.zifang.z.mcp.api.dto.McpToolDto;
@@ -22,7 +23,7 @@ import java.util.function.Consumer;
  * 统一工具注册中心，支持:
  * 1. 代码注入工具注册 (Code Injection)
  * 2. MCP 工具自动发现与同步
- * 3. 内置工具 (Engine NanoBotTool)
+ * 3. 内置工具 (kernel Tool)
  * 4. 第三方工具
  * <p>
  * 线程安全单例
@@ -35,8 +36,8 @@ public class ToolRegistry {
     // 工具缓存: toolName -> ToolManifest
     private final Map<String, ToolManifest> toolManifestMap = new ConcurrentHashMap<>();
 
-    // 工具执行器映射: toolName -> NanoBotTool (Engine 内置工具)
-    private final Map<String, NanoBotTool> engineToolMap = new ConcurrentHashMap<>();
+    // 工具执行器映射: toolName -> kernel Tool
+    private final Map<String, Tool> engineToolMap = new ConcurrentHashMap<>();
     // 变更监听器
     private final List<Consumer<ToolManifest>> changeListeners = new ArrayList<>();
     // MCP Registry 引用 (可选，用于同步 MCP 工具)
@@ -70,7 +71,7 @@ public class ToolRegistry {
     /**
      * 注册代码注入工具 (Code Injection)
      */
-    public void registerCodeInjectionTool(ToolManifest manifest, NanoBotTool executor) {
+    public void registerCodeInjectionTool(ToolManifest manifest, Tool executor) {
         if (manifest == null || manifest.getToolName() == null) {
             log.warn("Cannot register code injection tool: null manifest or toolName");
             return;
@@ -89,21 +90,21 @@ public class ToolRegistry {
     }
 
     /**
-     * 注册内置工具 (Engine NanoBotTool)
+     * 注册内置工具 (kernel Tool)
      */
-    public void registerEngineTool(NanoBotTool tool) {
-        if (tool == null || tool.getToolName() == null) return;
+    public void registerEngineTool(Tool tool) {
+        if (tool == null || tool.getName() == null) return;
 
 
-        ToolManifest manifest = ToolManifest.fromNanoBotTool(tool);
+        ToolManifest manifest = ToolManifest.fromTool(tool);
         manifest.setType("BUILT_IN");
         manifest.setSource("engine");
         manifest.setUpdateTime(System.currentTimeMillis());
 
-        toolManifestMap.put(tool.getToolName(), manifest);
-        engineToolMap.put(tool.getToolName(), tool);
+        toolManifestMap.put(tool.getName(), manifest);
+        engineToolMap.put(tool.getName(), tool);
 
-        log.debug("Registered engine tool: {}", tool.getToolName());
+        log.debug("Registered engine tool: {}", tool.getName());
     }
 
     /**
@@ -186,10 +187,11 @@ public class ToolRegistry {
      */
     public String executeTool(String toolName, Map<String, Object> parameters) {
         // 1. 优先使用 Engine 内置工具
-        NanoBotTool engineTool = engineToolMap.get(toolName);
+        Tool engineTool = engineToolMap.get(toolName);
         if (engineTool != null) {
             try {
-                return engineTool.execute(parameters);
+                ToolResult result = engineTool.execute(parameters);
+                return result == null || result.getContent() == null ? "" : result.getContent();
             } catch (Exception e) {
                 log.error("Engine tool '{}' execution failed: {}", toolName, e.getMessage());
                 return "Tool '" + toolName + "' execution failed: " + e.getMessage();
@@ -313,52 +315,62 @@ public class ToolRegistry {
      */
     private void registerDefaultEngineTools() {
         // read_file tool
-        engineToolMap.put("read_file", new NanoBotTool() {
+        engineToolMap.put("read_file", new Tool() {
             @Override
-            public String getToolName() {
+            public String getName() {
                 return "read_file";
             }
 
             @Override
-            public String getToolDescription() {
+            public String getDescription() {
                 return "读取工作目录下的文件，参数：path（文件路径）";
             }
 
             @Override
-            public String execute(Map<String, Object> parameters) {
+            public Map<String, Object> getSchema() {
+                return java.util.Collections.emptyMap();
+            }
+
+            @Override
+            public ToolResult execute(Map<String, Object> parameters) {
                 String path = parameters == null ? null : (String) parameters.get("path");
                 if (path == null || path.isEmpty()) {
-                    return "Error: missing required parameter 'path'";
+                    return ToolResult.text("Error: missing required parameter 'path'");
                 }
-                return "File content for: " + path + " (simulated)";
+                return ToolResult.text("File content for: " + path + " (simulated)");
             }
         });
 
         // exec tool
-        engineToolMap.put("exec", new NanoBotTool() {
+        engineToolMap.put("exec", new Tool() {
             @Override
-            public String getToolName() {
+            public String getName() {
                 return "exec";
             }
 
             @Override
-            public String getToolDescription() {
+            public String getDescription() {
                 return "执行系统命令，参数：command（命令内容）";
             }
 
             @Override
-            public String execute(Map<String, Object> parameters) {
+            public Map<String, Object> getSchema() {
+                return java.util.Collections.emptyMap();
+            }
+
+            @Override
+            public ToolResult execute(Map<String, Object> parameters) {
                 String command = parameters == null ? null : (String) parameters.get("command");
                 if (command == null || command.isEmpty()) {
-                    return "Error: missing required parameter 'command'";
+                    return ToolResult.text("Error: missing required parameter 'command'");
                 }
-                return "Executed: " + command + " (simulated)";
+                return ToolResult.text("Executed: " + command + " (simulated)");
             }
         });
 
         // 注册到 manifest
-        for (NanoBotTool tool : engineToolMap.values()) {
-            toolManifestMap.put(tool.getToolName(), ToolManifest.fromNanoBotTool(tool));
+        for (Tool tool : engineToolMap.values()) {
+            toolManifestMap.put(tool.getName(), ToolManifest.fromTool(tool));
         }
 
         log.info("Registered {} default engine tools", engineToolMap.size());

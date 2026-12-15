@@ -2,7 +2,8 @@ package com.zifang.z.agent.center.core.agent.tool.lc;
 
 import com.zifang.util.json.JsonUtil;
 import com.zifang.z.agent.center.core.agent.tool.ToolRegistry;
-import com.zifang.z.agent.engine.agent.llm.tool.core.NanoBotTool;
+import com.zifang.z.agent.kernel.tool.Tool;
+import com.zifang.z.agent.kernel.tool.ToolResult;
 import okhttp3.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * 解耦设计: 工具通过 OkHttp 调用 z-lc 的 REST 端点, 不依赖 z-lc 内部类.
  */
 @Component
-public class LcMaterializationTool implements NanoBotTool {
+public class LcMaterializationTool implements Tool {
 
     private static final Logger log = LogManager.getLogger(LcMaterializationTool.class);
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
@@ -47,20 +48,25 @@ public class LcMaterializationTool implements NanoBotTool {
                 "lc_list_entities", "lc_get_entity_fields", "lc_create_entity",
                 "lc_update_entity", "lc_delete_entity", "lc_trigger_materialize"};
         for (String name : names) {
-            NanoBotTool proxy = new NanoBotTool() {
+            Tool proxy = new Tool() {
                 @Override
-                public String getToolName() {
+                public String getName() {
                     return name;
                 }
 
                 @Override
-                public String getToolDescription() {
+                public String getDescription() {
                     return toolDescription(name);
                 }
 
                 @Override
-                public String execute(Map<String, Object> params) {
-                    return dispatch(name, params);
+                public Map<String, Object> getSchema() {
+                    return java.util.Collections.emptyMap();
+                }
+
+                @Override
+                public ToolResult execute(Map<String, Object> params) {
+                    return ToolResult.text(dispatch(name, params));
                 }
             };
             registry.registerEngineTool(proxy);
@@ -190,24 +196,29 @@ public class LcMaterializationTool implements NanoBotTool {
         return v.toString();
     }
 
-    // ── NanoBotTool: this class is also a meta-dispatcher ──────────────────
+    // ── kernel Tool: this class is also a meta-dispatcher ──────────────────
 
     @Override
-    public String getToolName() {
+    public String getName() {
         return "lc_dispatch";
     }
 
     @Override
-    public String getToolDescription() {
+    public String getDescription() {
         return "z-lc 物化 + schema 管理工具集. 通过 op 参数路由到子工具: "
                 + "lc_list_entities, lc_get_entity_fields, lc_create_entity, lc_update_entity, "
                 + "lc_delete_entity, lc_trigger_materialize";
     }
 
     @Override
-    public String execute(Map<String, Object> parameters) {
+    public Map<String, Object> getSchema() {
+        return java.util.Collections.emptyMap();
+    }
+
+    @Override
+    public ToolResult execute(Map<String, Object> parameters) {
         Object op = parameters == null ? null : parameters.get("op");
-        if (op == null) return "{\"error\":\"missing op\"}";
-        return dispatch(op.toString(), parameters);
+        if (op == null) return ToolResult.text("{\"error\":\"missing op\"}");
+        return ToolResult.text(dispatch(op.toString(), parameters));
     }
 }
