@@ -36,12 +36,24 @@ public class ReActAgentFactory {
 
     // 默认 Skills
     private final List<PromptSkill> defaultSkills;
+    private final LlmProvider llmProvider;
+    private final String modelName;
 
     public ReActAgentFactory() {
-        this.defaultSkills = buildDefaultSkills();
+        this(OllamaProvider.DEFAULT_BASE_URL, null, DEFAULT_MODEL);
     }
 
     public ReActAgentFactory(List<PromptSkill> skills) {
+        this(OllamaProvider.DEFAULT_BASE_URL, null, DEFAULT_MODEL, skills);
+    }
+
+    public ReActAgentFactory(String baseUrl, String apiKey, String modelName) {
+        this(baseUrl, apiKey, modelName, buildDefaultSkills());
+    }
+
+    public ReActAgentFactory(String baseUrl, String apiKey, String modelName, List<PromptSkill> skills) {
+        this.llmProvider = new OllamaProvider(apiKey, baseUrl);
+        this.modelName = modelName == null || modelName.isEmpty() ? DEFAULT_MODEL : modelName;
         this.defaultSkills = skills;
     }
 
@@ -50,7 +62,7 @@ public class ReActAgentFactory {
      */
     public synchronized ReActAgent getAgent(String instanceCode) {
         if (!agentCache.containsKey(instanceCode)) {
-            ReActAgent agent = new ReActAgent(instanceCode, defaultSkills);
+            ReActAgent agent = new ReActAgent(instanceCode, defaultSkills, llmProvider, modelName);
             agentCache.put(instanceCode, agent);
             log.info("Created new ReActAgent for instance: {}", instanceCode);
         }
@@ -62,7 +74,7 @@ public class ReActAgentFactory {
      */
     public synchronized ReActAgent getAgent(String instanceCode, List<PromptSkill> skills) {
         if (!agentCache.containsKey(instanceCode)) {
-            ReActAgent agent = new ReActAgent(instanceCode, skills);
+            ReActAgent agent = new ReActAgent(instanceCode, skills, llmProvider, modelName);
             agentCache.put(instanceCode, agent);
             log.info("Created new ReActAgent for instance: {} with {} skills", instanceCode, skills.size());
         }
@@ -88,7 +100,7 @@ public class ReActAgentFactory {
     /**
      * 构建默认 Skills
      */
-    private List<PromptSkill> buildDefaultSkills() {
+    private static List<PromptSkill> buildDefaultSkills() {
         List<PromptSkill> skills = new ArrayList<PromptSkill>();
         skills.add(new PromptSkill("write_file", "写入内容到指定文件路径"));
         skills.add(new PromptSkill("run_command", "执行系统命令"));
@@ -127,12 +139,18 @@ public class ReActAgentFactory {
         private final String instanceCode;
         private final List<PromptSkill> skills;
         private final LlmProvider llmProvider;
+        private final String modelName;
         private final List<String> executionHistory;  // 执行历史
 
         public ReActAgent(String instanceCode, List<PromptSkill> skills) {
+            this(instanceCode, skills, new OllamaProvider(), DEFAULT_MODEL);
+        }
+
+        public ReActAgent(String instanceCode, List<PromptSkill> skills, LlmProvider llmProvider, String modelName) {
             this.instanceCode = instanceCode;
             this.skills = skills;
-            this.llmProvider = new OllamaProvider();
+            this.llmProvider = llmProvider;
+            this.modelName = modelName;
             this.executionHistory = new ArrayList<String>();
         }
 
@@ -209,7 +227,7 @@ public class ReActAgentFactory {
 
             try {
                 ChatCompletionsResponse response = llmProvider.chat(new ChatCompletionsRequest(
-                        DEFAULT_MODEL, Collections.singletonList(Msg.user(prompt.toString()))));
+                        modelName, Collections.singletonList(Msg.user(prompt.toString()))));
                 if (response == null || response.getChoices().isEmpty()) {
                     return "";
                 }
