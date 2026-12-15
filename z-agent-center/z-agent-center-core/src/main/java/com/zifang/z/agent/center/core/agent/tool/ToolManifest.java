@@ -1,7 +1,7 @@
 package com.zifang.z.agent.center.core.agent.tool;
 
 import com.zifang.util.json.JsonUtil;
-import com.zifang.z.agent.engine.agent.llm.tool.core.NanoBotTool;
+import com.zifang.z.agent.kernel.tool.Tool;
 import com.zifang.z.mcp.api.dto.McpToolDto;
 
 import java.util.Map;
@@ -85,16 +85,18 @@ public class ToolManifest {
         }
     }
 
-    // ── Convert from NanoBotTool (Engine) ──
-    public static ToolManifest fromNanoBotTool(NanoBotTool tool) {
+    // ── Convert from kernel Tool ──
+    public static ToolManifest fromTool(Tool tool) {
         if (tool == null) {
             return null;
         }
 
+        Map<String, Object> schema = tool.getSchema();
         return builder()
-                .toolName(tool.getToolName())
+                .toolName(tool.getName())
                 .type("BUILT_IN")
-                .description(tool.getToolDescription())
+                .description(tool.getDescription())
+                .inputSchema(schema == null || schema.isEmpty() ? null : schema)
                 .source("engine")
                 .build();
     }

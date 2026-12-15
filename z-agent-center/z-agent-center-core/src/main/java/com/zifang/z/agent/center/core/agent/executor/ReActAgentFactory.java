@@ -1,13 +1,16 @@
 package com.zifang.z.agent.center.core.agent.executor;
 
-import com.zifang.z.agent.engine.agent.llm.provider.LlmCallerConfig;
-import com.zifang.z.agent.engine.agent.llm.provider.OllamaModel;
-import com.zifang.z.agent.engine.agent.skill.Skill;
+import com.zifang.z.agent.kernel.llm.ChatCompletionsRequest;
+import com.zifang.z.agent.kernel.llm.ChatCompletionsResponse;
+import com.zifang.z.agent.kernel.llm.LlmProvider;
+import com.zifang.z.agent.kernel.llm.provider.OllamaProvider;
+import com.zifang.z.agent.kernel.message.Msg;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -32,13 +35,13 @@ public class ReActAgentFactory {
     private final Map<String, ReActAgent> agentCache = new ConcurrentHashMap<String, ReActAgent>();
 
     // 默认 Skills
-    private final List<Skill> defaultSkills;
+    private final List<PromptSkill> defaultSkills;
 
     public ReActAgentFactory() {
         this.defaultSkills = buildDefaultSkills();
     }
 
-    public ReActAgentFactory(List<Skill> skills) {
+    public ReActAgentFactory(List<PromptSkill> skills) {
         this.defaultSkills = skills;
     }
 
@@ -57,7 +60,7 @@ public class ReActAgentFactory {
     /**
      * 获取或创建 ReAct Agent (使用指定的 skills)
      */
-    public synchronized ReActAgent getAgent(String instanceCode, List<Skill> skills) {
+    public synchronized ReActAgent getAgent(String instanceCode, List<PromptSkill> skills) {
         if (!agentCache.containsKey(instanceCode)) {
             ReActAgent agent = new ReActAgent(instanceCode, skills);
             agentCache.put(instanceCode, agent);
@@ -85,34 +88,34 @@ public class ReActAgentFactory {
     /**
      * 构建默认 Skills
      */
-    private List<Skill> buildDefaultSkills() {
-        List<Skill> skills = new ArrayList<Skill>();
-
-        Skill writeFile = new Skill();
-        writeFile.setName("write_file");
-        writeFile.setDescription("写入内容到指定文件路径");
-        writeFile.setComposite(false);
-        skills.add(writeFile);
-
-        Skill runCommand = new Skill();
-        runCommand.setName("run_command");
-        runCommand.setDescription("执行系统命令");
-        runCommand.setComposite(false);
-        skills.add(runCommand);
-
-        Skill readFile = new Skill();
-        readFile.setName("read_file");
-        readFile.setDescription("读取指定文件路径的内容");
-        readFile.setComposite(false);
-        skills.add(readFile);
-
-        Skill search = new Skill();
-        search.setName("search");
-        search.setDescription("搜索信息并返回结果");
-        search.setComposite(true);
-        skills.add(search);
-
+    private List<PromptSkill> buildDefaultSkills() {
+        List<PromptSkill> skills = new ArrayList<PromptSkill>();
+        skills.add(new PromptSkill("write_file", "写入内容到指定文件路径"));
+        skills.add(new PromptSkill("run_command", "执行系统命令"));
+        skills.add(new PromptSkill("read_file", "读取指定文件路径的内容"));
+        skills.add(new PromptSkill("search", "搜索信息并返回结果"));
         return skills;
+    }
+
+    /**
+     * 注入 prompt 的技能元数据（仅名称与描述）
+     */
+    public static final class PromptSkill {
+        private final String name;
+        private final String description;
+
+        public PromptSkill(String name, String description) {
+            this.name = name;
+            this.description = description;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public String getDescription() {
+            return description;
+        }
     }
 
     /**
@@ -122,15 +125,14 @@ public class ReActAgentFactory {
     public static class ReActAgent {
 
         private final String instanceCode;
-        private final List<Skill> skills;
-        private final OllamaModel modelClient;
+        private final List<PromptSkill> skills;
+        private final LlmProvider llmProvider;
         private final List<String> executionHistory;  // 执行历史
 
-        public ReActAgent(String instanceCode, List<Skill> skills) {
+        public ReActAgent(String instanceCode, List<PromptSkill> skills) {
             this.instanceCode = instanceCode;
             this.skills = skills;
-            this.modelClient = new OllamaModel();
-            this.modelClient.init(LlmCallerConfig.builder().modelName(DEFAULT_MODEL).build());
+            this.llmProvider = new OllamaProvider();
             this.executionHistory = new ArrayList<String>();
         }
 
@@ -206,10 +208,13 @@ public class ReActAgentFactory {
             prompt.append("请分析并输出你的 Thought:\n");
 
             try {
-                java.util.List<com.zifang.z.agent.engine.agent.llm.model.define.ModelMessage> msgs =
-                        new java.util.ArrayList<com.zifang.z.agent.engine.agent.llm.model.define.ModelMessage>();
-                msgs.add(new com.zifang.z.agent.engine.agent.llm.model.define.ModelMessage("user", prompt.toString()));
-                return modelClient.generate(msgs);
+                ChatCompletionsResponse response = llmProvider.chat(new ChatCompletionsRequest(
+                        DEFAULT_MODEL, Collections.singletonList(Msg.user(prompt.toString()))));
+                if (response == null || response.getChoices().isEmpty()) {
+                    return "";
+                }
+                String content = response.getChoices().get(0).getContent();
+                return content == null ? "" : content;
             } catch (Exception e) {
                 log.error("LLM 调用失败", e);
                 return "Error: " + e.getMessage();

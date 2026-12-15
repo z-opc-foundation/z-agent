@@ -93,12 +93,24 @@
 
         </dependency>
 
-        <!-- z-agent-engine 依赖 (用于 IN_PROCESS 模式) -->
+        <!-- z-agent-engine 依赖 (observe.AgentTracer SPI) -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-agent-engine</artifactId>
             <version>${project.version}</version>
 
+        </dependency>
+
+        <!-- kernel 协议层: LLM provider / Tool SPI 单源 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-agent-kernel-llm</artifactId>
+            <version>${z-agent-kernel.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-agent-kernel-tool</artifactId>
+            <version>${z-agent-kernel.version}</version>
         </dependency>
 
         <!-- 2026-10-18: 移除 z-agent-knowledge-core 依赖, RAG 检索归 z-kb 独立仓 -->
