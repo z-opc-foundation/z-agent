@@ -3,8 +3,10 @@
 > 云端 Agent 平台的**库与 starter** —— ReAct / Plan 两种 agent 默认实现 + 内存版注册中心 + REST 网关 + 只读控制面
 > （2026-10-18 起另含从 z-opc 迁入的 `z-agent-common` / `z-agent-engine` / `z-agent-center` 三个模块，见「项目结构」）
 
-`z-agent-kernel` 只给抽象（`Agent` / `LlmProvider` / `Msg` / `Tool` 这些 SPI），一个业务应用要真正"跑一个 agent 并被 HTTP 调到"，
-还缺实现与装配那一段：推理循环、模型→provider 路由、注册表、REST 网关、控制台。本仓补的就是这一段，
+`z-agent-kernel` 给的是**架子 + 默认实现**：SPI（`Agent` / `LlmProvider` / `Msg` / `Tool`）之外，kernel 自带协议能力的
+默认实现——7 家厂商 provider（`OpenAIProvider` 等）、`LlmAgent` / `StreamingLlmAgent` 同步与流式工具环、
+`ThinkingTagSplitter` 思考分流，均可开箱直接用。但一个业务应用要真正"跑一个 agent 并被 HTTP 调到"，
+还缺平台运行时与装配那一段：会话编排、模型→provider 路由、注册表、REST 网关、控制台。本仓补的就是这一段，
 并以 Spring Boot starter 的形式交付。
 
 > **原有四模块（`api` / `core` / `starter` / `admin`）不产出可执行应用**；但 2026-10-18 迁入的 `z-agent-center`
@@ -34,13 +36,13 @@
 
 | | 归属 | 内容 |
 |---|---|---|
-| SPI 与协议类型 | `z-agent-kernel`（**25 个子模块**，本仓只吃其中 8 个） | `kernel.agent.Agent/AgentRequest/AgentResponse`、`kernel.llm.LlmProvider/ChatCompletionsRequest/ChatCompletionsResponse/Model`、`kernel.message.Msg/ToolCall`、`kernel.tool.Tool/ToolResult`、`kernel.types.MessageRole/TokenUsage`、memory/event/middleware |
-| 默认实现 + 装配 + HTTP 面 | **本仓** | `ReActAgent` / `PlanAgent` 推理循环、`LlmAdapter` 模型路由、`AgentRegistry` 内存注册中心、`AgentRunner` 门面、`AgentController` / `AdminController`、`ZAgentAutoConfiguration`；另有 2026-10-18 从 z-opc 迁入的 `z-agent-common` / `z-agent-engine` / `z-agent-center`（后者含 `z-agent-center-starter` 的可执行 `Main`） |
+| 架子（SPI）与协议默认实现 | `z-agent-kernel`（**26 个子模块**，本仓只吃其中 8 个） | SPI：`kernel.agent.Agent/AgentRequest/AgentResponse`、`kernel.llm.LlmProvider/ChatCompletionsRequest/ChatCompletionsResponse/Model`、`kernel.message.Msg/ToolCall`、`kernel.tool.Tool/ToolResult`、`kernel.types.MessageRole/TokenUsage`、memory/event/middleware；默认实现：`kernel.llm` 的 7 家厂商 provider + `FailoverLlmProvider`/`RuleBasedLlmProvider`、`kernel.llm.support.ThinkingTagSplitter`、`kernel-app` 的 `LlmAgent`/`StreamingLlmAgent` 工具环 |
+| 平台运行时 + 装配 + HTTP 面 | **本仓** | `ReActAgent` / `PlanAgent` 推理循环、`LlmAdapter` 模型路由、`AgentRegistry` 内存注册中心、`AgentRunner` 门面、`AgentController` / `AdminController`、`ZAgentAutoConfiguration`；另有 2026-10-18 从 z-opc 迁入的 `z-agent-common` / `z-agent-engine` / `z-agent-center`（后者含 `z-agent-center-starter` 的可执行 `Main`） |
 
 三个必须知道的边界：
 
-1. **本仓只依赖 8/25 个内核模块**。内核源码树里剩下的 17 个（state / pipeline / workspace / formatter / embedding /
-   rag / tts / realtime / skill / mcp / credential / permission / exception / classifier / console / tui / app）本仓没有声明依赖。
+1. **本仓只依赖 8/26 个内核模块**。内核源码树里剩下的 18 个（state / pipeline / workspace / formatter / embedding /
+   rag / tts / asr / realtime / skill / mcp / credential / permission / exception / classifier / console / tui / app）本仓没有声明依赖。
 2. **内核是纯 POJO，不带 Spring 注解**，所以 provider 不会被自动装配。复算：
    `rg --no-ignore -l "org.springframework" --glob '*.java' ../z-agent-kernel/z-agent-kernel-llm` ⇒ `0` 个文件。
    内核 `z-agent-kernel-llm` 现树里有 **7** 个 provider 类（`OpenAI`/`Anthropic`/`Gemini`/`DashScope` 直接实现 `LlmProvider`，
