@@ -14,8 +14,6 @@ import com.zifang.z.agent.center.web.api.response.dto.*;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
@@ -49,7 +47,7 @@ import java.util.List;
  *   <li>POST /api/agent/instance/status             — 更新实例状态</li>
  * </ul>
  */
-@Tag(name = "Agent实例")
+@BizApi(tags = { "Agent实例" })
 @RestController
 @RequestMapping("/api/agent/instance")
 public class AgentInstanceController {
@@ -78,7 +76,7 @@ public class AgentInstanceController {
      * @param req 实例创建请求
      * @return 创建后的实例 DTO
      */
-    @Operation(summary = "从应用创建实例")
+    
     @PostMapping("/create")
     @BizApi(summary = "从应用创建实例", description = "从应用创建实例.", tags = { "z-agent" })
     public Result<AgentInstanceDto> create(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "实例创建请求", position = BizParam.Position.BODY) AgentInstanceReq req) {
@@ -91,7 +89,7 @@ public class AgentInstanceController {
      * @param req 实例创建请求
      * @return 创建后的实例 DTO
      */
-    @Operation(summary = "创建容器模式Agent实例")
+    
     @PostMapping("/create-container")
     @BizApi(summary = "创建容器模式 Agent 实例（Hermes Docker 容器）", description = "创建容器模式 Agent 实例（Hermes Docker 容器）.", tags = { "z-agent" })
     public Result<AgentInstanceDto> createContainer(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "实例创建请求", position = BizParam.Position.BODY) AgentInstanceReq req) {
@@ -115,7 +113,7 @@ public class AgentInstanceController {
      * @param instanceCode Agent 实例编码
      * @return 通用成功响应
      */
-    @Operation(summary = "销毁容器模式Agent实例")
+    
     @PostMapping("/destroy-container")
     @BizApi(summary = "销毁容器模式 Agent 实例", description = "销毁容器模式 Agent 实例.", tags = { "z-agent" })
     public Result<Object> destroyContainer(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -131,7 +129,7 @@ public class AgentInstanceController {
      * @param req 实例创建请求（含 agentType / callbackUrl 等）
      * @return 创建后的实例 DTO
      */
-    @Operation(summary = "FEATURE014 创建多类型 Agent 实例（Claude Code / OpenCode / Hermes 本地 / 自定义）")
+    
     @PostMapping("/create-external")
     @BizApi(summary = "FEATURE014 创建多类型 Agent 实例", description = "FEATURE014 创建多类型 Agent 实例.", tags = { "z-agent" })
     public Result<AgentInstanceDto> createExternal(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "实例创建请求（含 agentType / callbackUrl 等）", position = BizParam.Position.BODY) AgentInstanceReq req) {
@@ -186,7 +184,7 @@ public class AgentInstanceController {
      * @param instanceCode Agent 实例编码
      * @return 通用成功响应
      */
-    @Operation(summary = "FEATURE014 销毁本地进程模式 Agent 实例")
+    
     @PostMapping("/destroy-local-process")
     @BizApi(summary = "FEATURE014 销毁本地进程模式 Agent 实例", description = "FEATURE014 销毁本地进程模式 Agent 实例.", tags = { "z-agent" })
     public Result<Object> destroyLocalProcess(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -199,7 +197,7 @@ public class AgentInstanceController {
      *
      * @return Agent 类型 → 描述的 Map
      */
-    @Operation(summary = "FEATURE014 列出当前所有可用的 Agent 类型（前端下拉数据源）")
+    
     @GetMapping("/agent-types")
     @BizApi(summary = "FEATURE014 列出当前所有可用的 Agent 类型（前端下拉数据源）", description = "FEATURE014 列出当前所有可用的 Agent 类型（前端下拉数据源）.", tags = { "z-agent" })
     public Result<java.util.Map<String, String>> agentTypes() {
@@ -212,7 +210,7 @@ public class AgentInstanceController {
      * @param instanceCode Agent 实例编码
      * @return 健康检查结果
      */
-    @Operation(summary = "FEATURE014 健康检查某个 Agent 实例（按 agentType 选择健康检查策略）")
+    
     @GetMapping("/health")
     @BizApi(summary = "FEATURE014 健康检查某个 Agent 实例（按 agentType 选择健康检查策略）", description = "FEATURE014 健康检查某个 Agent 实例（按 agentType 选择健康检查策略）.", tags = { "z-agent" })
     public Result<InstanceHealthResp> health(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -252,7 +250,7 @@ public class AgentInstanceController {
      * @param instanceCode Agent 实例编码
      * @return 实例详情 DTO
      */
-    @Operation(summary = "查询实例详情")
+    
     @GetMapping("/get")
     @BizApi(summary = "按 instanceCode 查询实例详情", description = "按 instanceCode 查询实例详情.", tags = { "z-agent" })
     public Result<AgentInstanceDto> get(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -265,7 +263,7 @@ public class AgentInstanceController {
      * @param ownerId 所有者用户 ID
      * @return 实例详情 DTO 列表
      */
-    @Operation(summary = "查询用户的实例列表")
+    
     @GetMapping("/list")
     @BizApi(summary = "查询指定用户的所有实例列表", description = "查询指定用户的所有实例列表.", tags = { "z-agent" })
     public Result<List<AgentInstanceDto>> list(@RequestParam @BizParam(name = "ownerId", type = BizField.FieldType.STRING, description = "所有者用户 ID", position = BizParam.Position.QUERY) String ownerId) {
@@ -279,7 +277,7 @@ public class AgentInstanceController {
      * @param status       目标状态值
      * @return 通用成功响应
      */
-    @Operation(summary = "更新实例状态")
+    
     @PostMapping("/status")
     @BizApi(summary = "更新实例状态", description = "更新实例状态.", tags = { "z-agent" })
     public Result<Object> status(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode, @RequestParam @BizParam(name = "status", type = BizField.FieldType.STRING, description = "目标状态值", position = BizParam.Position.QUERY) String status) {
@@ -292,7 +290,7 @@ public class AgentInstanceController {
     /**
      * FEATURE014 §4.1 — Agent 注册 (alias for {@code /api/agent/skill/register})。
      */
-    @Operation(summary = "FEATURE014 §4.1 Agent 注册（spec alias）")
+    
     @PostMapping("/register")
     @BizApi(summary = "FEATURE014 §4.1 — Agent 注册 (alias for /api/agent/skill/register)", description = "FEATURE014 §4.1 — Agent 注册 (alias for /api/agent/skill/register)。", tags = { "z-agent" })
     public Result<SkillRegisterResp> instanceRegister(@RequestBody @BizParam(name = "rawBody", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) java.util.Map<String, Object> rawBody) {
@@ -344,7 +342,7 @@ public class AgentInstanceController {
     /**
      * FEATURE014 §4.1 — 给 Agent 实例绑定 Skill (alias for {@code /api/agent/skill/bind})。
      */
-    @Operation(summary = "FEATURE014 §4.1 绑定技能（spec alias）")
+    
     @PostMapping("/bind-skill")
     @BizApi(summary = "FEATURE014 §4.1 — 给 Agent 实例绑定 Skill (alias for /api/agent/skill/bind)", description = "FEATURE014 §4.1 — 给 Agent 实例绑定 Skill (alias for /api/agent/skill/bind)。", tags = { "z-agent" })
     public Result<SkillBindResp> instanceBindSkill(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) BindReq req) {
@@ -361,7 +359,7 @@ public class AgentInstanceController {
     /**
      * FEATURE014 §4.1 — Agent 实例解绑 Skill (alias for {@code /api/agent/skill/unbind})。
      */
-    @Operation(summary = "FEATURE014 §4.1 解绑技能（spec alias）")
+    
     @PostMapping("/unbind-skill")
     @BizApi(summary = "FEATURE014 §4.1 — Agent 实例解绑 Skill (alias for /api/agent/skill/unbind)", description = "FEATURE014 §4.1 — Agent 实例解绑 Skill (alias for /api/agent/skill/unbind)。", tags = { "z-agent" })
     public Result<SkillUnbindResp> instanceUnbindSkill(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) BindReq req) {
@@ -376,7 +374,7 @@ public class AgentInstanceController {
     /**
      * FEATURE014 §4.1 — Agent 拉取 Skill (alias for {@code /api/agent/skill/pull} GET)。
      */
-    @Operation(summary = "FEATURE014 §4.1 拉取技能（spec alias）")
+    
     @GetMapping("/skill/pull")
     @BizApi(summary = "FEATURE014 §4.1 — Agent 拉取 Skill (alias for /api/agent/skill/pull GET)", description = "FEATURE014 §4.1 — Agent 拉取 Skill (alias for /api/agent/skill/pull GET)。", tags = { "z-agent" })
     public Result<SkillPullResp> instanceSkillPull(HttpServletRequest httpRequest,
@@ -398,7 +396,7 @@ public class AgentInstanceController {
     /**
      * FEATURE014 §4.1 — Agent 心跳 (spec 用 GET；原生 /api/agent/skill/heartbeat 是 POST)。
      */
-    @Operation(summary = "FEATURE014 §4.1 Agent 心跳（spec alias GET）")
+    
     @GetMapping("/heartbeat")
     @BizApi(summary = "FEATURE014 §4.1 — Agent 心跳 (spec 用 GET；原生 /api/agent/skill/heartbeat 是 POST)", description = "FEATURE014 §4.1 — Agent 心跳 (spec 用 GET；原生 /api/agent/skill/heartbeat 是 POST)。", tags = { "z-agent" })
     public Result<HeartbeatResp> instanceHeartbeat(HttpServletRequest httpRequest,

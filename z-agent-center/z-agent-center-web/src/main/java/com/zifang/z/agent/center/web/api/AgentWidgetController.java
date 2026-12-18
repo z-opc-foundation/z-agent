@@ -9,8 +9,6 @@ import com.zifang.z.agent.center.web.api.response.dto.*;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,7 +21,7 @@ import java.util.HashMap;
  *
  * <p>路径前缀 {@code /api/agent/widget}.
  */
-@Tag(name = "Agent Widget 嵌入式")
+@BizApi(tags = { "Agent Widget 嵌入式" })
 @RestController
 @RequestMapping("/api/agent/widget")
 public class AgentWidgetController {
@@ -62,7 +60,7 @@ public class AgentWidgetController {
      * @param origin    请求头中的 Origin（用于 CORS 校验）
      * @return 调用结果
      */
-    @Operation(summary = "Widget 调用 (POST JSON)")
+    
     @PostMapping("/call")
     @BizApi(summary = "Widget 调用（POST JSON）", description = "Widget 调用（POST JSON）. 优先从 X-Widget-Key Header 取 apiKey，否则从 body.apiKey 取。", tags = { "z-agent" })
     public Result<WidgetCallResp> call(
@@ -84,7 +82,6 @@ public class AgentWidgetController {
      * @param origin  请求头中的 Origin（用于 CORS 校验）
      * @return 调用结果
      */
-    @Operation(summary = "Widget 调用 (GET)")
     @GetMapping("/call/{apiKey}")
     @BizApi(summary = "Widget 调用（GET 形式）", description = "Widget 调用（GET 形式）.", tags = { "z-agent" })
     public Result<WidgetCallResp> callGet(
@@ -148,7 +145,7 @@ public class AgentWidgetController {
      * @param instanceCode Agent 实例编码
      * @return 包含 widgetApiKey / widgetEnabled / instanceCode 的响应
      */
-    @Operation(summary = "生成 Widget API Key")
+    
     @PostMapping("/key/generate")
     @BizApi(summary = "为指定实例生成 Widget API Key", description = "为指定实例生成 Widget API Key.", tags = { "z-agent" })
     public Result<WidgetKeyGenerateResp> generateKey(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -176,7 +173,7 @@ public class AgentWidgetController {
      * @param enabled      是否启用
      * @return 包含 widgetEnabled / instanceCode 的响应
      */
-    @Operation(summary = "启用/禁用 Widget")
+    
     @PostMapping("/key/toggle")
     @BizApi(summary = "启用或禁用 Widget", description = "启用或禁用 Widget.", tags = { "z-agent" })
     public Result<WidgetToggleResp> toggleWidget(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode, @RequestParam @BizParam(name = "enabled", type = BizField.FieldType.BOOLEAN, description = "是否启用", position = BizParam.Position.QUERY) Boolean enabled) {
@@ -202,7 +199,7 @@ public class AgentWidgetController {
      * @param rateLimit    每实例的请求频率上限（次/分钟），可为空表示不修改
      * @return 包含 widgetCors / widgetRateLimit / instanceCode 的响应
      */
-    @Operation(summary = "配置 CORS + 限流")
+    
     @PostMapping("/key/config")
     @BizApi(summary = "配置 CORS 白名单与限流值", description = "配置 CORS 白名单与限流值.", tags = { "z-agent" })
     public Result<WidgetConfigResp> configWidget(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode,
@@ -238,7 +235,7 @@ public class AgentWidgetController {
      * @param instanceCode Agent 实例编码
      * @return 包含 widgetEnabled / widgetCors / widgetRateLimit / widgetEmbedCount / widgetApiKeyMasked 的响应
      */
-    @Operation(summary = "获取 Widget 配置")
+    
     @GetMapping("/key")
     @BizApi(summary = "获取 Widget 配置（含脱敏后的 API Key）", description = "获取 Widget 配置（含脱敏后的 API Key）.", tags = { "z-agent" })
     public Result<WidgetConfigDetailResp> getWidgetConfig(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -263,7 +260,7 @@ public class AgentWidgetController {
      *
      * @return 固定字符串，表示 Widget API 健康
      */
-    @Operation(summary = "健康检查")
+    
     @GetMapping("/health")
     @BizApi(summary = "健康检查端点", description = "健康检查端点.", tags = { "z-agent" })
     public Result<String> health() {

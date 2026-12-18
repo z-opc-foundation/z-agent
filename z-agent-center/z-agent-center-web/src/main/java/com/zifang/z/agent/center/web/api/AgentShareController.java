@@ -7,8 +7,6 @@ import com.zifang.z.agent.center.core.agent.share.service.AgentShareService;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,7 +27,7 @@ import java.util.List;
  *   <li>POST /api/agent/share/disable — 禁用分享</li>
  * </ul>
  */
-@Tag(name = "Agent分享")
+@BizApi(tags = { "Agent分享" })
 @RestController
 @RequestMapping("/api/agent/share")
 public class AgentShareController {
@@ -43,7 +41,7 @@ public class AgentShareController {
      * @param req 分享请求参数
      * @return 分享 DTO（含 shareCode / shareUrl 等）
      */
-    @Operation(summary = "生成分享链接")
+    
     @PostMapping("/create")
     @BizApi(summary = "生成分享链接", description = "生成分享链接.", tags = { "z-agent" })
     public Result<AgentShareDto> create(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "分享请求参数", position = BizParam.Position.BODY) AgentShareReq req) {
@@ -56,7 +54,7 @@ public class AgentShareController {
      * @param shareCode 分享码
      * @return 分享 DTO（含对应实例信息）
      */
-    @Operation(summary = "验证分享码并返回实例信息")
+    
     @GetMapping("/verify")
     @BizApi(summary = "验证分享码并返回实例信息", description = "验证分享码并返回实例信息.", tags = { "z-agent" })
     public Result<AgentShareDto> verify(@RequestParam @BizParam(name = "shareCode", type = BizField.FieldType.STRING, description = "分享码", position = BizParam.Position.QUERY) String shareCode) {
@@ -69,7 +67,7 @@ public class AgentShareController {
      * @param instanceCode Agent 实例编码
      * @return 分享 DTO 列表
      */
-    @Operation(summary = "查询实例的所有分享记录")
+    
     @GetMapping("/list")
     @BizApi(summary = "查询指定实例的所有分享记录", description = "查询指定实例的所有分享记录.", tags = { "z-agent" })
     public Result<List<AgentShareDto>> list(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -82,7 +80,7 @@ public class AgentShareController {
      * @param shareCode 分享码
      * @return 通用成功响应
      */
-    @Operation(summary = "禁用分享")
+    
     @PostMapping("/disable")
     @BizApi(summary = "禁用指定分享", description = "禁用指定分享.", tags = { "z-agent" })
     public Result<Object> disable(@RequestParam @BizParam(name = "shareCode", type = BizField.FieldType.STRING, description = "分享码", position = BizParam.Position.QUERY) String shareCode) {

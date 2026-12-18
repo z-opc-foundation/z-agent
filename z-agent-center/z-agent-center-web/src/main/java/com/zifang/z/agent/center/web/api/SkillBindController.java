@@ -11,8 +11,6 @@ import com.zifang.z.agent.center.web.api.response.dto.*;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,7 +29,7 @@ import java.util.List;
  *       {@code POST /agent/instance/register}</li>
  * </ol>
  */
-@Tag(name = "Agent Skill 绑定")
+@BizApi(tags = { "Agent Skill 绑定" })
 @RestController
 @RequestMapping("/api/agent/skill")
 public class SkillBindController {
@@ -50,7 +48,7 @@ public class SkillBindController {
      * @param req 绑定请求体（instanceCode / skillCodes / bindingType）
      * @return 包含 created / instanceCode / skillCodes / bindingType 的响应
      */
-    @Operation(summary = "FEATURE014 给 Agent 实例绑定 Skill 并立即分发")
+    
     @PostMapping("/bind")
     @BizApi(summary = "FEATURE014 给 Agent 实例绑定 Skill 并立即分发", description = "FEATURE014 给 Agent 实例绑定 Skill 并立即分发.", tags = { "z-agent" })
     public Result<SkillBindResp> bind(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "绑定请求体（instanceCode / skillCodes / bindingType）", position = BizParam.Position.BODY) BindReq req) {
@@ -70,7 +68,7 @@ public class SkillBindController {
      * @param req 解绑请求体（instanceCode / skillCodes）
      * @return 包含 removed / instanceCode / skillCodes 的响应
      */
-    @Operation(summary = "FEATURE014 给 Agent 实例解绑 Skill")
+    
     @PostMapping("/unbind")
     @BizApi(summary = "FEATURE014 给 Agent 实例解绑 Skill", description = "FEATURE014 给 Agent 实例解绑 Skill.", tags = { "z-agent" })
     public Result<SkillUnbindResp> unbind(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "解绑请求体（instanceCode / skillCodes）", position = BizParam.Position.BODY) BindReq req) {
@@ -88,7 +86,7 @@ public class SkillBindController {
      * @param instanceCode Agent 实例编码
      * @return Skill 绑定列表
      */
-    @Operation(summary = "查询一个 Agent 实例的所有绑定")
+    
     @GetMapping("/bindings")
     @BizApi(summary = "查询一个 Agent 实例的所有绑定", description = "查询一个 Agent 实例的所有绑定.", tags = { "z-agent" })
     public Result<List<SkillBinding>> bindings(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {
@@ -104,7 +102,7 @@ public class SkillBindController {
      * @param limit        返回条数上限，默认 20
      * @return Skill 同步日志列表
      */
-    @Operation(summary = "查询一个 Agent 实例的最近同步日志")
+    
     @GetMapping("/sync-logs")
     @BizApi(summary = "查询一个 Agent 实例的最近同步日志", description = "查询一个 Agent 实例的最近同步日志.", tags = { "z-agent" })
     public Result<List<SkillSyncLog>> syncLogs(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode,
@@ -120,7 +118,7 @@ public class SkillBindController {
      * @param instanceCode Agent 实例编码
      * @return 包含 instanceCode / agentType / skillCodes / timestamp 的响应
      */
-    @Operation(summary = "FEATURE014 外部 Agent 拉取自己应该加载的 Skill 列表")
+    
     @GetMapping("/pull")
     @BizApi(summary = "FEATURE014 外部 Agent 拉取自己应该加载的 Skill 列表", description = "FEATURE014 外部 Agent 拉取自己应该加载的 Skill 列表.", tags = { "z-agent" })
     public Result<SkillPullResp> pull(jakarta.servlet.http.HttpServletRequest httpRequest,
@@ -145,7 +143,7 @@ public class SkillBindController {
      * @param req         心跳请求体（instanceCode / status / agentVersion / capabilities）
      * @return 包含 ok / serverTime / pendingSkills / reconciledSkills / commands 的响应
      */
-    @Operation(summary = "FEATURE014 Agent 心跳上报 — 更新 lastHeartbeat")
+    
     @PostMapping("/heartbeat")
     @BizApi(summary = "FEATURE014 Agent 心跳上报 — 更新 lastHeartbeat", description = "FEATURE014 Agent 心跳上报 — 更新 lastHeartbeat.", tags = { "z-agent" })
     public Result<HeartbeatResp> heartbeat(jakarta.servlet.http.HttpServletRequest httpRequest,
@@ -156,7 +154,7 @@ public class SkillBindController {
     /**
      * FEATURE014 §4.1 — 同路径 GET 别名，与 POST 行为一致。
      */
-    @Operation(summary = "FEATURE014 Agent 心跳（GET 别名）")
+    
     @GetMapping("/heartbeat")
     @BizApi(summary = "FEATURE014 §4.1 — 同路径 GET 别名，与 POST 行为一致", description = "FEATURE014 §4.1 — 同路径 GET 别名，与 POST 行为一致。", tags = { "z-agent" })
     public Result<HeartbeatResp> heartbeatGet(jakarta.servlet.http.HttpServletRequest httpRequest,
@@ -228,7 +226,7 @@ public class SkillBindController {
      * @param req 注册请求体
      * @return 包含 instanceCode / authToken / skillRootPath / assignedSkills 的响应
      */
-    @Operation(summary = "FEATURE014 外部 Agent 注册到中心（首次启动时）")
+    
     @PostMapping("/register")
     @BizApi(summary = "FEATURE014 外部 Agent 注册到中心（首次启动时）", description = "FEATURE014 外部 Agent 注册到中心（首次启动时）.", tags = { "z-agent" })
     public Result<SkillRegisterResp> register(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "注册请求体", position = BizParam.Position.BODY) RegisterReq req) {

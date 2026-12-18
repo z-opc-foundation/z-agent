@@ -7,8 +7,6 @@ import com.zifang.z.agent.center.web.api.response.dto.PromptFragmentResp;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +17,7 @@ import java.util.List;
  *
  * <p>路径前缀 {@code /api/agent/memory}.
  */
-@Tag(name = "Agent 长期记忆")
+@BizApi(tags = { "Agent 长期记忆" })
 @RestController
 @RequestMapping("/api/agent/memory")
 public class AgentMemoryController {
@@ -34,7 +32,7 @@ public class AgentMemoryController {
      * @return 写入后的记忆实体
      * @throws IllegalArgumentException 请求体为空时抛出
      */
-    @Operation(summary = "写入一条记忆")
+    
     @PostMapping("/write")
     @BizApi(summary = "写入一条记忆", description = "写入一条记忆.", tags = { "z-agent" })
     public Result<AgentMemory> write(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "记忆写入请求体（userId / appCode / memoryType / content / importance / keywords）", position = BizParam.Position.BODY) WriteReq req) {
@@ -56,7 +54,7 @@ public class AgentMemoryController {
      * @param limit   返回条数上限，默认 5
      * @return 相关记忆列表
      */
-    @Operation(summary = "检索相关记忆 (命中后自动 touch)")
+    
     @GetMapping("/search")
     @BizApi(summary = "检索相关记忆（命中后自动 touch，更新最近访问时间）", description = "检索相关记忆（命中后自动 touch，更新最近访问时间）.", tags = { "z-agent" })
     public Result<List<AgentMemory>> search(@RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId,
@@ -77,7 +75,7 @@ public class AgentMemoryController {
      * @param limit   返回条数上限，默认 50
      * @return 记忆列表
      */
-    @Operation(summary = "列出某用户某应用的全部记忆 (管理后台用)")
+    
     @GetMapping("/list")
     @BizApi(summary = "列出某用户某应用的全部记忆（管理后台用）", description = "列出某用户某应用的全部记忆（管理后台用）.", tags = { "z-agent" })
     public Result<List<AgentMemory>> list(@RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId,
@@ -94,7 +92,7 @@ public class AgentMemoryController {
      * @param id 记忆主键 ID
      * @return 是否删除成功
      */
-    @Operation(summary = "软删一条记忆")
+    
     @PostMapping("/forget")
     @BizApi(summary = "软删一条记忆", description = "软删一条记忆.", tags = { "z-agent" })
     public Result<Boolean> forget(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "记忆主键 ID", position = BizParam.Position.QUERY) Long id) {
@@ -107,7 +105,7 @@ public class AgentMemoryController {
      * @param factor 衰减因子，默认 0.95
      * @return 受影响的记忆条数
      */
-    @Operation(summary = "周期衰减所有记忆 (factor∈(0,1])")
+    
     @PostMapping("/decay")
     @BizApi(summary = "周期衰减所有记忆（factor ∈ (0, 1]）", description = "周期衰减所有记忆（factor ∈ (0, 1]）.", tags = { "z-agent" })
     public Result<Integer> decay(@RequestParam(defaultValue = "0.95") @BizParam(name = "factor", type = BizField.FieldType.DECIMAL, description = "衰减因子，默认 0.95", position = BizParam.Position.QUERY) Float factor) {
@@ -122,7 +120,7 @@ public class AgentMemoryController {
      * @param query   查询关键词，可为空
      * @return 包含 fragment 文本及其长度的响应 Map
      */
-    @Operation(summary = "检索并格式化为 system prompt 片段")
+    
     @GetMapping("/prompt-fragment")
     @BizApi(summary = "检索并格式化为 system prompt 片段", description = "检索并格式化为 system prompt 片段.", tags = { "z-agent" })
     public Result<PromptFragmentResp> promptFragment(@RequestParam @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户 ID", position = BizParam.Position.QUERY) String userId,
@@ -142,7 +140,7 @@ public class AgentMemoryController {
      *
      * @return 固定字符串，表示 Memory API 健康
      */
-    @Operation(summary = "健康检查")
+    
     @GetMapping("/health")
     @BizApi(summary = "健康检查端点", description = "健康检查端点.", tags = { "z-agent" })
     public Result<String> health() {

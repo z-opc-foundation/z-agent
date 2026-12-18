@@ -10,8 +10,6 @@ import com.zifang.z.agent.center.web.api.response.dto.FeedbackSubmitResp;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +22,7 @@ import java.util.List;
  * <p>由 AgentChatController 在 chat 返回时把 trace_id 一起返回，
  * 前端在用户点赞 / 点踩时回调 {@code POST /api/bot/feedback}。</p>
  */
-@Tag(name = "z-bot 反馈")
+@BizApi(tags = { "z-bot 反馈" })
 @RestController
 @RequestMapping("/api/bot/feedback")
 public class BotFeedbackController {
@@ -42,7 +40,7 @@ public class BotFeedbackController {
      * @param req 反馈请求体（instanceCode / traceId / userId / rating / comment / appCode / skillCodes）
      * @return 包含反馈 ID 与 hooksFired 计数的响应 Map
      */
-    @Operation(summary = "FEATURE014 提交反馈（点赞 / 点踩 / 中性 + 备注）")
+    
     @PostMapping
     @BizApi(summary = "FEATURE014 提交反馈（点赞 / 点踩 / 中性 + 备注）", description = "FEATURE014 提交反馈（点赞 / 点踩 / 中性 + 备注）. 提交后会触发 onFeedback Hook（FeedbackHook + SkillPromotionHook）。", tags = { "z-agent" })
     public Result<FeedbackSubmitResp> submit(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "反馈请求体（instanceCode / traceId / userId / rating / comment / appCode / skillCodes）", position = BizParam.Position.BODY) FeedbackReq req) {
@@ -80,7 +78,7 @@ public class BotFeedbackController {
      * @param limit        返回条数上限，默认 20
      * @return 反馈列表
      */
-    @Operation(summary = "查询一个实例的最近反馈")
+    
     @GetMapping("/recent")
     @BizApi(summary = "查询一个实例的最近反馈", description = "查询一个实例的最近反馈.", tags = { "z-agent" })
     public Result<List<BotFeedback>> recent(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode,
@@ -95,7 +93,7 @@ public class BotFeedbackController {
      * @param instanceCode Agent 实例编码
      * @return 包含 instanceCode / score 的响应 Map
      */
-    @Operation(summary = "查询一个实例的累计反馈分数（+赞 / -踩）")
+    
     @GetMapping("/score")
     @BizApi(summary = "查询一个实例的累计反馈分数（+赞 / -踩）", description = "查询一个实例的累计反馈分数（+赞 / -踩）.", tags = { "z-agent" })
     public Result<FeedbackScoreResp> score(@RequestParam @BizParam(name = "instanceCode", type = BizField.FieldType.STRING, description = "Agent 实例编码", position = BizParam.Position.QUERY) String instanceCode) {

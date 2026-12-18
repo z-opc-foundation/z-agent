@@ -9,8 +9,6 @@ import com.zifang.z.agent.center.web.api.response.dto.TextGenCreateAndRunResp;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +18,7 @@ import java.util.Map;
 /**
  * FEATURE013 T3.4: Agent 文本生成器 REST API
  */
-@Tag(name = "Agent 文本生成器")
+@BizApi(tags = { "Agent 文本生成器" })
 @RestController
 @RequestMapping("/api/agent/textgen")
 public class AgentTextGenController {
@@ -38,7 +36,7 @@ public class AgentTextGenController {
      * @param size    每页条数，默认 20
      * @return 包含 records / total / page / size 的响应 Map
      */
-    @Operation(summary = "分页/过滤查询任务")
+    
     @GetMapping("/page")
     @BizApi(summary = "分页/过滤查询任务", description = "分页/过滤查询任务.", tags = { "z-agent" })
     public Result<PageResp<AgentTextGenTask>> page(
@@ -68,7 +66,7 @@ public class AgentTextGenController {
      * @param id 任务主键 ID
      * @return 任务实体
      */
-    @Operation(summary = "按 ID 查 (含 output_csv)")
+    
     @GetMapping("/byId")
     @BizApi(summary = "按 ID 查询任务（含 output_csv）", description = "按 ID 查询任务（含 output_csv）.", tags = { "z-agent" })
     public Result<AgentTextGenTask> getById(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务主键 ID", position = BizParam.Position.QUERY) Long id) {
@@ -81,7 +79,7 @@ public class AgentTextGenController {
      * @param id 任务主键 ID
      * @return 每行结果列表
      */
-    @Operation(summary = "查任务的每行结果")
+    
     @GetMapping("/results")
     @BizApi(summary = "查询任务的每行结果", description = "查询任务的每行结果.", tags = { "z-agent" })
     public Result<List<AgentTextGenResult>> listResults(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务主键 ID", position = BizParam.Position.QUERY) Long id) {
@@ -94,7 +92,7 @@ public class AgentTextGenController {
      * @param task 待创建的任务实体
      * @return 创建后的任务实体
      */
-    @Operation(summary = "创建任务 (不立即执行)")
+    
     @PostMapping("/create")
     @BizApi(summary = "创建任务（不立即执行）", description = "创建任务（不立即执行）.", tags = { "z-agent" })
     public Result<AgentTextGenTask> create(@RequestBody @BizParam(name = "task", type = BizField.FieldType.STRING, description = "待创建的任务实体", position = BizParam.Position.BODY) AgentTextGenTask task) {
@@ -107,7 +105,7 @@ public class AgentTextGenController {
      * @param id 任务主键 ID
      * @return 是否删除成功
      */
-    @Operation(summary = "软删")
+    
     @PostMapping("/delete")
     @BizApi(summary = "软删任务", description = "软删任务.", tags = { "z-agent" })
     public Result<Boolean> delete(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务主键 ID", position = BizParam.Position.QUERY) Long id) {
@@ -120,7 +118,7 @@ public class AgentTextGenController {
      * @param id 任务主键 ID
      * @return 执行后的任务实体
      */
-    @Operation(summary = "执行任务 (同步, 阻塞到全部完成)")
+    
     @PostMapping("/run")
     @BizApi(summary = "执行任务（同步，阻塞到全部完成）", description = "执行任务（同步，阻塞到全部完成）.", tags = { "z-agent" })
     public Result<AgentTextGenTask> run(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "任务主键 ID", position = BizParam.Position.QUERY) Long id) {
@@ -133,7 +131,7 @@ public class AgentTextGenController {
      * @param req 创建并执行请求体（taskName / appCode / promptTemplate / rows / ownerId / ownerName）
      * @return 创建并执行的结果 Map
      */
-    @Operation(summary = "一键创建并执行 (小批量 demo 用)")
+    
     @PostMapping("/createAndRun")
     @BizApi(summary = "一键创建并执行（小批量 demo 用）", description = "一键创建并执行（小批量 demo 用）.", tags = { "z-agent" })
     public Result<TextGenCreateAndRunResp> createAndRun(@RequestBody @BizParam(name = "req", type = BizField.FieldType.STRING, description = "创建并执行请求体（taskName / appCode / promptTemplate / rows / ownerId / ownerName）", position = BizParam.Position.BODY) CreateRunReq req) {
@@ -155,7 +153,7 @@ public class AgentTextGenController {
      *
      * @return 固定字符串，表示 TextGen API 健康
      */
-    @Operation(summary = "健康检查")
+    
     @GetMapping("/health")
     @BizApi(summary = "健康检查端点", description = "健康检查端点.", tags = { "z-agent" })
     public Result<String> health() {

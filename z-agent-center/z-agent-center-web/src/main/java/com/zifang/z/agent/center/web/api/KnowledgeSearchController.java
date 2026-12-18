@@ -4,8 +4,6 @@ import com.zifang.util.core.meta.Result;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,21 +16,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Tag(name = "Agent 知识检索")
+@BizApi(tags = { "Agent 知识检索" })
 @RestController
 @RequestMapping("/api/knowledge-search")
 public class KnowledgeSearchController {
 
     private static final Logger logger = LogManager.getLogger(KnowledgeSearchController.class);
 
-    @Operation(summary = "存活探针")
+    
     @GetMapping("/ping")
     @BizApi(summary = "ping", description = "", tags = { "z-agent" })
     public String ping() {
         return "knowledge-search-pong";
     }
 
-    @Operation(summary = "列出检索历史 (makeApi 友好别名)")
+    
     @GetMapping("/list")
     @BizApi(summary = "listAlias", description = "", tags = { "z-agent" })
     public Result<List<Map<String, Object>>> listAlias(
@@ -50,7 +48,7 @@ public class KnowledgeSearchController {
         return Result.success(out);
     }
 
-    @Operation(summary = "分页别名 (makeApi 友好)")
+    
     @GetMapping("/page")
     @BizApi(summary = "pageAlias", description = "", tags = { "z-agent" })
     public Map<String, Object> pageAlias(

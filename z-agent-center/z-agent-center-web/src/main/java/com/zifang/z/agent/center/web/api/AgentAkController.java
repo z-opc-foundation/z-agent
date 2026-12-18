@@ -6,8 +6,6 @@ import com.zifang.z.agent.center.core.app.service.AgentAkService;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,7 +30,7 @@ import java.util.Map;
  *   <li>POST /api/ak/toggle — 启用或禁用 AK</li>
  * </ul>
  */
-@Tag(name = "AccessKey管理")
+@BizApi(tags = { "AccessKey管理" })
 @RestController
 @RequestMapping("/api/ak")
 public class AgentAkController {
@@ -47,7 +45,7 @@ public class AgentAkController {
      * @param akType     AK 类型，可为空表示不过滤
      * @return 符合条件的 AK 列表
      */
-    @Operation(summary = "查询AK列表")
+    
     @GetMapping("/list")
     @BizApi(summary = "查询 AK 列表", description = "查询 AK 列表.", tags = { "z-agent" })
     public Result<List<AgentAk>> list(@RequestParam(required = false) @BizParam(name = "tenantCode", type = BizField.FieldType.STRING, description = "租户编码，可为空表示不过滤", position = BizParam.Position.QUERY) String tenantCode,
@@ -62,7 +60,7 @@ public class AgentAkController {
      * @param accessKey 访问密钥
      * @return 对应的 AK 实体，未找到时返回空结果
      */
-    @Operation(summary = "查询单个AK")
+    
     @GetMapping("/get")
     @BizApi(summary = "按 accessKey 查询单个 AK 详情", description = "按 accessKey 查询单个 AK 详情.", tags = { "z-agent" })
     public Result<AgentAk> get(@RequestParam @BizParam(name = "accessKey", type = BizField.FieldType.STRING, description = "访问密钥", position = BizParam.Position.QUERY) String accessKey) {
@@ -75,7 +73,7 @@ public class AgentAkController {
      * @param ak 待创建的 AK 实体（accessKey / secretKey 可由服务端生成）
      * @return 包含生成的 accessKey 与 secretKey 的 Map
      */
-    @Operation(summary = "创建AK")
+    
     @PostMapping("/create")
     @BizApi(summary = "创建新的 AK", description = "创建新的 AK.", tags = { "z-agent" })
     public Result<Map<String, String>> create(@RequestBody @BizParam(name = "ak", type = BizField.FieldType.STRING, description = "待创建的 AK 实体（accessKey / secretKey 可由服务端生成）", position = BizParam.Position.BODY) AgentAk ak) {
@@ -92,7 +90,7 @@ public class AgentAkController {
      * @param ak 待更新的 AK 实体（按主键匹配）
      * @return 更新后的 AK 实体
      */
-    @Operation(summary = "更新AK")
+    
     @PostMapping("/update")
     @BizApi(summary = "更新 AK 信息", description = "更新 AK 信息.", tags = { "z-agent" })
     public Result<AgentAk> update(@RequestBody @BizParam(name = "ak", type = BizField.FieldType.STRING, description = "待更新的 AK 实体（按主键匹配）", position = BizParam.Position.BODY) AgentAk ak) {
@@ -105,7 +103,7 @@ public class AgentAkController {
      * @param id 主键 ID
      * @return 通用成功响应
      */
-    @Operation(summary = "删除AK")
+    
     @PostMapping("/delete")
     @BizApi(summary = "删除指定 AK", description = "删除指定 AK.", tags = { "z-agent" })
     public Result<Object> delete(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "主键 ID", position = BizParam.Position.QUERY) Long id) {
@@ -120,7 +118,7 @@ public class AgentAkController {
      * @param status 目标状态值（具体语义由 Service 层定义）
      * @return 通用成功响应
      */
-    @Operation(summary = "启用/禁用AK")
+    
     @PostMapping("/toggle")
     @BizApi(summary = "启用或禁用指定 AK", description = "启用或禁用指定 AK.", tags = { "z-agent" })
     public Result<Object> toggle(@RequestParam @BizParam(name = "id", type = BizField.FieldType.INTEGER, description = "主键 ID", position = BizParam.Position.QUERY) Long id, @RequestParam @BizParam(name = "status", type = BizField.FieldType.INTEGER, description = "目标状态值（具体语义由 Service 层定义）", position = BizParam.Position.QUERY) Integer status) {
