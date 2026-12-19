@@ -2,8 +2,8 @@ package com.zifang.z.agent.center.core.workflow;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zifang.util.json.JsonUtil;
-import com.zifang.util.wf.kernel.persistence.WorkflowPersistencePlugin;
-import com.zifang.util.wf.kernel.persistence.WorkflowSnapshot;
+import com.zifang.util.flow.persistence.WorkflowPersistencePlugin;
+import com.zifang.util.flow.persistence.WorkflowSnapshot;
 import com.zifang.z.agent.center.core.workflow.entity.AgentWorkflowInstance;
 import com.zifang.z.agent.center.core.workflow.mapper.AgentWorkflowInstanceMapper;
 import org.apache.logging.log4j.LogManager;

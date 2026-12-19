@@ -165,13 +165,11 @@
             <version>0.1.7</version>
         </dependency>
 
-        <!-- z-util-wf-kernel (工作流核心：持久化插件接口 + BPMN 模型)。
-             1.0.14 -> 1.0.19 (Central latest)：1.0.14 不在 Central, 净室构建断; WorkflowPersistencePlugin
-             / WorkflowSnapshot 接口 1.0.18/1.0.19 字节一致。 -->
+        <!-- z-util-flow (工作流工具包：持久化插件接口 + BPMN 模型 + 状态机 runtime)。 -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-wf-kernel</artifactId>
-            <version>1.0.19</version>
+            <artifactId>z-util-flow</artifactId>
+            <version>1.2.15</version>
         </dependency>
         <dependency>
             <groupId>io.github.yuku123</groupId>

@@ -164,7 +164,7 @@ find . -path '*/target' -prune -o -name '*.java' -print | xargs wc -l | tail -1 
 
 **`z-util` 与 ORM 依赖现状**（复算：逐个模块 POM 的 `<dependencies>` 段）——
 `z-agent-core` 依赖 `z-util-parser-json`；`z-agent-common` 依赖 `mybatis-plus-annotation`；
-`z-agent-engine` 依赖 `z-util-core` + `z-util-parser-json`；`z-agent-center-core` 依赖 `z-util-wf-kernel` + `z-util-parser-json`；
+`z-agent-engine` 依赖 `z-util-core` + `z-util-parser-json`；`z-agent-center-core` 依赖 `z-util-flow` + `z-util-parser-json`；
 `z-agent-center-web` 依赖 `z-util-core` + `z-util-parser-json`；根 POM 的 DM 钉 `z-util-core` / `z-util-parser-json` / `z-util-dsl-kernel`。
 `z-agent-engine` / `z-agent-center-*` 另带 `z-boot-base` / `z-boot-datasource-starter` / `spring-boot-starter-jdbc`。
 只有 `z-agent-api` / `z-agent-starter` / `z-agent-admin` 三个模块**不碰 z-util / ORM**（`z-agent-api` 的 POM 更是连 `<dependencies>` 段都没有，真·零依赖；`z-agent-starter` / `z-agent-admin` 各自只依赖 `z-agent-core` + Spring 那几件，不含 z-util / mybatis-plus）。
