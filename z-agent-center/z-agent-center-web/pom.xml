@@ -45,13 +45,13 @@
         <dependency>
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-util-core</artifactId>
-            <version>1.2.2</version>
+            <version>1.2.18</version>
         </dependency>
 
         <dependency>
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-util-parser-json</artifactId>
-            <version>1.2.2</version>
+            <version>1.2.18</version>
         </dependency>
         <!-- 2026-10-03: McpToolRegistryBindConfig 已归 z-mcp 仓 (z-mcp-starter bridge 包),
              本模块不再需要 z-mcp-starter 依赖. -->

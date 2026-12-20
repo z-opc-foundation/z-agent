@@ -137,7 +137,7 @@
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-core</artifactId>
-                <version>1.2.15</version>
+                <version>1.2.18</version>
             </dependency>
             <!-- SSE 解析用 z-util-http-core 的 SseParser -->
             <dependency>
@@ -148,12 +148,12 @@
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-parser-json</artifactId>
-                <version>1.2.15</version>
+                <version>1.2.18</version>
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-dsl-kernel</artifactId>
-                <version>1.2.15</version>
+                <version>1.2.18</version>
             </dependency>
             <!-- org.springframework.boot:spring-boot-dependencies 的 import 删掉：地板
                  z-boot-dependencies:1.0.19 自己 import 同版本那一格，本仓第三方坐标

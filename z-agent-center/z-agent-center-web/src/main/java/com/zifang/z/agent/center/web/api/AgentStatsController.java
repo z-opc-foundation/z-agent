@@ -1,5 +1,6 @@
 package com.zifang.z.agent.center.web.api;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.core.meta.Result;
 import com.zifang.z.agent.center.core.agent.stats.AgentStatsService;
 import com.zifang.z.agent.center.core.agent.stats.dto.*;
@@ -37,16 +38,6 @@ public class AgentStatsController {
     private AgentStatsService agentStatsService;
 
     /**
-     * 将空字符串或纯空白字符串归一化为 {@code null}.
-     *
-     * @param s 原始字符串
-     * @return 去除两端空白后的字符串，若为空或纯空白则返回 {@code null}
-     */
-    private static String emptyToNull(String s) {
-        return (s == null || s.trim().isEmpty()) ? null : s.trim();
-    }
-
-    /**
      * 顶部 KPI 总览（累计 + 今日）.
      *
      * @param appCode 可选应用编码过滤
@@ -58,7 +49,7 @@ public class AgentStatsController {
     public Result<AgentStatsOverview> overview(
              @RequestParam(required = false)
             @BizParam(name = "appCode", type = BizField.FieldType.STRING, description = "可选应用编码过滤", position = BizParam.Position.QUERY) String appCode) {
-        return Result.success(agentStatsService.getOverview(emptyToNull(appCode)));
+        return Result.success(agentStatsService.getOverview(StringUtil.trimToNull(appCode)));
     }
 
     /**
@@ -76,7 +67,7 @@ public class AgentStatsController {
             @BizParam(name = "appCode", type = BizField.FieldType.STRING, description = "可选应用编码过滤", position = BizParam.Position.QUERY) String appCode,
              @RequestParam(defaultValue = "7")
             @BizParam(name = "days", type = BizField.FieldType.INTEGER, description = "天数，默认 7", position = BizParam.Position.QUERY) Integer days) {
-        return Result.success(agentStatsService.getTrend(emptyToNull(appCode), days));
+        return Result.success(agentStatsService.getTrend(StringUtil.trimToNull(appCode), days));
     }
 
     /**
@@ -91,7 +82,7 @@ public class AgentStatsController {
     public Result<List<AgentLatencyBucket>> latency(
             @RequestParam(required = false)
             @BizParam(name = "appCode", type = BizField.FieldType.STRING, description = "可选应用编码过滤", position = BizParam.Position.QUERY) String appCode) {
-        return Result.success(agentStatsService.getLatencyDistribution(emptyToNull(appCode)));
+        return Result.success(agentStatsService.getLatencyDistribution(StringUtil.trimToNull(appCode)));
     }
 
     /**
@@ -109,7 +100,7 @@ public class AgentStatsController {
             @BizParam(name = "appCode", type = BizField.FieldType.STRING, description = "可选应用编码过滤", position = BizParam.Position.QUERY) String appCode,
              @RequestParam(defaultValue = "20")
             @BizParam(name = "limit", type = BizField.FieldType.INTEGER, description = "TOP N，默认 20，最大 200", position = BizParam.Position.QUERY) Integer limit) {
-        return Result.success(agentStatsService.getByApp(emptyToNull(appCode), limit));
+        return Result.success(agentStatsService.getByApp(StringUtil.trimToNull(appCode), limit));
     }
 
     /**
@@ -127,7 +118,7 @@ public class AgentStatsController {
             @BizParam(name = "appCode", type = BizField.FieldType.STRING, description = "可选应用编码过滤", position = BizParam.Position.QUERY) String appCode,
              @RequestParam(defaultValue = "20")
             @BizParam(name = "limit", type = BizField.FieldType.INTEGER, description = "TOP N，默认 20，最大 200", position = BizParam.Position.QUERY) Integer limit) {
-        return Result.success(agentStatsService.getByUser(emptyToNull(appCode), limit));
+        return Result.success(agentStatsService.getByUser(StringUtil.trimToNull(appCode), limit));
     }
 
     /**

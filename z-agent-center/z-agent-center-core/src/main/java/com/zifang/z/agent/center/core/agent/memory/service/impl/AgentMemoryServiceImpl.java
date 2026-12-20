@@ -1,5 +1,6 @@
 package com.zifang.z.agent.center.core.agent.memory.service.impl;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.agent.center.core.agent.memory.entity.AgentMemory;
 import com.zifang.z.agent.center.core.agent.memory.mapper.AgentMemoryMapper;
 import com.zifang.z.agent.center.core.agent.memory.service.AgentMemoryService;
@@ -84,10 +85,6 @@ public class AgentMemoryServiceImpl implements AgentMemoryService {
         return (s == null || s.isEmpty()) ? def : s;
     }
 
-    private static String emptyToNull(String s) {
-        return (s == null || s.trim().isEmpty()) ? null : s.trim();
-    }
-
     private static LocalDateTime stringToTime(String s) {
         if (s == null || s.isBlank()) {
             return null;
@@ -150,10 +147,10 @@ public class AgentMemoryServiceImpl implements AgentMemoryService {
         if (useRemote()) {
             MemoryWrite w = new MemoryWrite();
             w.setUserId(userId);
-            w.setAppCode(emptyToNull(appCode));
+            w.setAppCode(StringUtil.trimToNull(appCode));
             w.setMemoryType(type);
             w.setContent(content);
-            w.setKeywords(emptyToNull(keywords));
+            w.setKeywords(StringUtil.trimToNull(keywords));
             w.setImportance(imp);
             w.setSource("MANUAL");
             AgentMemory out = toAgentMemory(memoryClient.write(token, w));
@@ -164,13 +161,13 @@ public class AgentMemoryServiceImpl implements AgentMemoryService {
 
         AgentMemory m = new AgentMemory();
         m.setUserId(userId);
-        m.setAppCode(emptyToNull(appCode));
+        m.setAppCode(StringUtil.trimToNull(appCode));
         m.setMemoryType(type);
         m.setContent(content);
         m.setImportance(imp);
         m.setDecayScore(1.0f);
         m.setAccessCount(0);
-        m.setKeywords(emptyToNull(keywords));
+        m.setKeywords(StringUtil.trimToNull(keywords));
         m.setSource("MANUAL");
         m.setIsDeleted(0);
         m.setGmtCreate(LocalDateTime.now());
