@@ -54,7 +54,7 @@ public class AgentMemoryServiceImpl implements AgentMemoryService {
                                   @Value("${z.agent.memory.token:}") String token) {
         this.memoryMapper = memoryMapper;
         this.memoryClient = memoryClientProvider.getIfAvailable();
-        this.remoteMode = "remote".equalsIgnoreCase(mode == null ? "" : mode.trim());
+        this.remoteMode = "remote".equalsIgnoreCase(StringUtil.trimToEmpty(mode));
         this.token = token == null ? "" : token;
         if (remoteMode && memoryClient == null) {
             // 【假绿防护】remote 模式下缺 MemoryClient 是**配置错误**，不是可降级故障。

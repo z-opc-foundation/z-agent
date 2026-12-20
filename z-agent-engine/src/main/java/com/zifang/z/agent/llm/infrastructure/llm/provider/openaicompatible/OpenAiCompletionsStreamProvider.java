@@ -1,6 +1,7 @@
 package com.zifang.z.agent.llm.infrastructure.llm.provider.openaicompatible;
 
 import com.zifang.util.json.JsonCursor;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.json.JsonUtil;
 import com.zifang.util.json.model.JsonArray;
 import com.zifang.util.json.model.JsonObject;
@@ -279,7 +280,7 @@ public class OpenAiCompletionsStreamProvider implements LlmStreamProvider {
     }
 
     private String buildChatCompletionsUrl() {
-        String u = baseUrl == null ? "" : baseUrl.trim();
+        String u = StringUtil.trimToEmpty(baseUrl);
         if (u.endsWith("/")) {
             u = u.substring(0, u.length() - 1);
         }

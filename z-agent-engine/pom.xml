@@ -31,7 +31,7 @@
         <dependency>
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-util-core</artifactId>
-            <version>1.2.2</version>
+            <version>1.2.19</version>
         </dependency>
         <!-- z-util-http-core：SSE 解析（SseParser） -->
         <dependency>
@@ -151,7 +151,7 @@
         <dependency>
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-util-parser-json</artifactId>
-            <version>1.2.2</version>
+            <version>1.2.19</version>
         </dependency>
     </dependencies>
 
