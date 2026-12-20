@@ -33,10 +33,6 @@ public class AgentTemplateServiceImpl implements AgentTemplateService {
     @Resource
     private AgentAppService agentAppService;
 
-    private static String asString(Object o) {
-        return StringUtil.toString(o);
-    }
-
     private static Object toJsonIfNeeded(Object o) {
         if (o == null) {
             return null;
@@ -251,10 +247,10 @@ public class AgentTemplateServiceImpl implements AgentTemplateService {
         AgentAppReq req = new AgentAppReq();
         req.setAppCode(newAppCode);
         req.setAppName(name);
-        req.setPrompt(asString(snap.get("prompt")));
+        req.setPrompt(StringUtil.toString(snap.get("prompt")));
         req.setDescription(tpl.getDescription());
-        req.setModelName(asString(snap.get("modelName")));
-        req.setModelProvider(asString(snap.get("modelProvider")));
+        req.setModelName(StringUtil.toString(snap.get("modelName")));
+        req.setModelProvider(StringUtil.toString(snap.get("modelProvider")));
         // tools/knowledgeIds/skillCodes/variables 是 Object 类型, 需 JSON 序列化
         req.setTools(toJsonIfNeeded(snap.get("tools")));
         req.setKnowledgeIds(toJsonIfNeeded(snap.get("knowledgeIds")));
@@ -271,7 +267,7 @@ public class AgentTemplateServiceImpl implements AgentTemplateService {
         if (snap.get("historyWindowSize") instanceof Number) {
             req.setHistoryWindowSize(((Number) snap.get("historyWindowSize")).intValue());
         }
-        req.setMemoryPrompt(asString(snap.get("memoryPrompt")));
+        req.setMemoryPrompt(StringUtil.toString(snap.get("memoryPrompt")));
         if (snap.get("enableLongMemory") instanceof Boolean) {
             req.setEnableLongMemory((Boolean) snap.get("enableLongMemory"));
         }
