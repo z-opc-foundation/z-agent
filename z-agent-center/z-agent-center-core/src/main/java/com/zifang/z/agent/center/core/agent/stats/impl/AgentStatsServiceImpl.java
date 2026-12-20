@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * FEATURE013 T3.2: Agent 监控面板 Service 实现
@@ -79,12 +80,8 @@ public class AgentStatsServiceImpl implements AgentStatsService {
     }
 
     private static String asString(Object o) {
-        if (o == null) {
-            return null;
-        }
-
-        String s = String.valueOf(o);
-        return s.isEmpty() || "null".equals(s) ? null : s;
+        String s = StringUtil.toString(o);
+        return s == null || s.isEmpty() || "null".equals(s) ? null : s;
     }
 
     @Override

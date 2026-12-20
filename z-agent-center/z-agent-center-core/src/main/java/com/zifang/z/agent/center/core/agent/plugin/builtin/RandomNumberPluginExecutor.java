@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import com.zifang.util.core.lang.NumberUtil;
 
 /**
  * FEATURE013 T2.1: 内置插件 #3 — 随机数生成
@@ -19,19 +20,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class RandomNumberPluginExecutor implements BeanPluginExecutor {
 
     private static long toLong(Object o, long defaultVal) {
-        if (o == null) {
-            return defaultVal;
-        }
-
-        if (o instanceof Number) {
-            return ((Number) o).longValue();
-        }
-
-        try {
-            return Long.parseLong(String.valueOf(o));
-        } catch (Exception e) {
-            return defaultVal;
-        }
+        return NumberUtil.toLong(o, defaultVal);
     }
 
     @Override

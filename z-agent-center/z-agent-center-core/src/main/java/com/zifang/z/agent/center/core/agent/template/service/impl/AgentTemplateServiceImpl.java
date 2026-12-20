@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 @Service
 public class AgentTemplateServiceImpl implements AgentTemplateService {
@@ -33,15 +34,7 @@ public class AgentTemplateServiceImpl implements AgentTemplateService {
     private AgentAppService agentAppService;
 
     private static String asString(Object o) {
-        if (o == null) {
-            return null;
-        }
-
-        if (o instanceof CharSequence) {
-            return o.toString();
-        }
-
-        return String.valueOf(o);
+        return StringUtil.toString(o);
     }
 
     private static Object toJsonIfNeeded(Object o) {
