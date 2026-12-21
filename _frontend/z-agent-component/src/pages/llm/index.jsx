@@ -16,6 +16,7 @@ import {
     Spin,
     Tag,
     Tooltip
+    Dropdown,
 } from 'antd'
 import {
     ApiOutlined,
@@ -348,9 +349,12 @@ const ModelManage = () => {
                                 </Tag>
                             ))}
                             <div style={{flex: 1}}/>
-                            <Button size="small" type="primary" ghost icon={<PlusOutlined/>}
-                                    onClick={handleAddModel}>新增模型</Button>
-                            <Button size="small" icon={<ApiOutlined/>} onClick={handleAddProvider}>新增供应商</Button>
+                            <Dropdown menu={{items: [
+                                {key: 'model', label: '模型', onClick: handleAddModel},
+                                {key: 'provider', label: '供应商', onClick: handleAddProvider},
+                            ]}}>
+                                <Button size="small" type="primary" ghost icon={<PlusOutlined/>}>新增</Button>
+                            </Dropdown>
                             <Button size="small" icon={<ReloadOutlined/>} onClick={fetchData}/>
                         </div>
                     </Card>
