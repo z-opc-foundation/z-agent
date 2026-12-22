@@ -418,9 +418,9 @@ export default function SkillMarket() {
                                         pageSize={perPage}
                                         total={total}
                                         onChange={(p) => setPage(p - 1)}
-                                        showSizeChanger={false}
+                                        showSizeChanger={true}
                                         size="small"
-                                    />
+                                     showSizeChanger/>
                                 </div>
                             )}
                         </>
